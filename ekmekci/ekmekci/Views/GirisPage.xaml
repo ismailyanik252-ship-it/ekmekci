@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="ekmekci.Views.GirisPage"
+             Title="Ekmekçi — Giriş"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="#0F1115">
+
+    <ScrollView Padding="18">
+        <VerticalStackLayout Spacing="16" MaximumWidthRequest="460" HorizontalOptions="Fill" VerticalOptions="Center">
+
+            <!-- BAŞLIK -->
+            <VerticalStackLayout Spacing="6" Margin="0,16,0,4">
+                <Label Text="Ekmekçi"
+                       TextColor="#F5F7FA"
+                       FontSize="28"
+                       FontAttributes="Bold"
+                       HorizontalTextAlignment="Center" />
+                <Label Text="Fırınınızı oluşturun veya giriş yapın"
+                       TextColor="#9AA3B2"
+                       FontSize="13"
+                       HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+
+            <!-- 3 MOD SEKMESİ -->
+            <Border BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 14"
+                    Padding="6">
+                <Grid ColumnDefinitions="*, *, *" ColumnSpacing="6">
+                    <Button x:Name="BtnModYeniFirin"
+                            Grid.Column="0"
+                            Text="Yeni Fırın"
+                            BackgroundColor="#1976D2"
+                            TextColor="#FFFFFF"
+                            FontSize="12.5"
+                            FontAttributes="Bold"
+                            HeightRequest="40"
+                            CornerRadius="10"
+                            Padding="4,0"
+                            Clicked="OnModYeniFirinClicked" />
+                    <Button x:Name="BtnModServisci"
+                            Grid.Column="1"
+                            Text="Servisçi"
+                            BackgroundColor="#222731"
+                            TextColor="#9AA3B2"
+                            FontSize="12.5"
+                            FontAttributes="Bold"
+                            HeightRequest="40"
+                            CornerRadius="10"
+                            Padding="4,0"
+                            Clicked="OnModServisciClicked" />
+                    <Button x:Name="BtnModPatronGiris"
+                            Grid.Column="2"
+                            Text="Patron Giriş"
+                            BackgroundColor="#222731"
+                            TextColor="#9AA3B2"
+                            FontSize="12.5"
+                            FontAttributes="Bold"
+                            HeightRequest="40"
+                            CornerRadius="10"
+                            Padding="4,0"
+                            Clicked="OnModPatronGirisClicked" />
+                </Grid>
+            </Border>
+
+            <!-- ANA FORM KARTI -->
+            <Border BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="20">
+                <VerticalStackLayout Spacing="12">
+
+                    <!-- 1. YENİ FIRIN (PATRON) -->
+                    <VerticalStackLayout x:Name="PanelYeniFirin" Spacing="10">
+                        <Label Text="Yeni Fırın Oluştur (Patron)"
+                               TextColor="#90CAF9"
+                               FontSize="16"
+                               FontAttributes="Bold" />
+                        <Label Text="Sadece dükkan adınızı ve patron şifrenizi girin. Servisçilerle paylaşacağınız benzersiz kod otomatik üretilir."
+                               TextColor="#8A94A6"
+                               FontSize="12" />
+
+                        <Border BackgroundColor="#222731" Stroke="#2E3542" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,2">
+                            <Entry x:Name="EntryFirinAdi"
+                                   Placeholder="Fırın / Dükkan Adı (örn: Bereket Fırını)"
+                                   PlaceholderColor="#6B7485"
+                                   TextColor="#F5F7FA"
+                                   BackgroundColor="Transparent" />
+                        </Border>
+
+                        <Border BackgroundColor="#222731" Stroke="#2E3542" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,2">
+                            <Entry x:Name="EntryYeniPatronPin"
+                                   Placeholder="Patron Şifresi / PIN (en az 4 karakter)"
+                                   PlaceholderColor="#6B7485"
+                                   TextColor="#F5F7FA"
+                                   BackgroundColor="Transparent"
+                                   IsPassword="True" />
+                        </Border>
+
+                        <Label Text="Not: Yeni fırın temiz veritabanı ile başlar; eski deneme kayıtları buluta aktarılmaz."
+                               TextColor="#FFCC80"
+                               FontSize="11.5" />
+                    </VerticalStackLayout>
+
+                    <!-- 2. SERVİSÇİ GİRİŞİ (SADECE AD + SERVİS KODU) -->
+                    <VerticalStackLayout x:Name="PanelServisci" Spacing="10" IsVisible="False">
+                        <Label Text="Servisçi Girişi"
+                               TextColor="#81C784"
+                               FontSize="16"
+                               FontAttributes="Bold" />
+                        <Label Text="Adınızı ve patronun paylaştığı servis kodunu girerek doğrudan fırına bağlanın."
+                               TextColor="#8A94A6"
+                               FontSize="12" />
+
+                        <Border BackgroundColor="#222731" Stroke="#2E3542" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,2">
+                            <Entry x:Name="EntryServisciAd"
+                                   Placeholder="Adınız (örn: Ahmet)"
+                                   PlaceholderColor="#6B7485"
+                                   TextColor="#F5F7FA"
+                                   BackgroundColor="Transparent" />
+                        </Border>
+
+                        <Border BackgroundColor="#222731" Stroke="#2E3542" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,2">
+                            <Entry x:Name="EntryServisciKod"
+                                   Placeholder="Servis Kodu (örn: K7M4-X9P2-R5N8)"
+                                   PlaceholderColor="#6B7485"
+                                   TextColor="#FFCC80"
+                                   FontAttributes="Bold"
+                                   BackgroundColor="Transparent" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <!-- 3. PATRON GİRİŞİ (SADECE FIRIN ADI + ŞİFRE) -->
+                    <VerticalStackLayout x:Name="PanelPatronGiris" Spacing="10" IsVisible="False">
+                        <Label Text="Patron Girişi"
+                               TextColor="#FFCC80"
+                               FontSize="16"
+                               FontAttributes="Bold" />
+                        <Label Text="Mevcut fırınınıza bağlanmak için fırın adınızı ve patron şifrenizi girin."
+                               TextColor="#8A94A6"
+                               FontSize="12" />
+
+                        <Border BackgroundColor="#222731" Stroke="#2E3542" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,2">
+                            <Entry x:Name="EntryPatronFirinAdi"
+                                   Placeholder="Fırın / Dükkan Adı (örn: Bereket Fırını)"
+                                   PlaceholderColor="#6B7485"
+                                   TextColor="#F5F7FA"
+                                   BackgroundColor="Transparent" />
+                        </Border>
+
+                        <Border BackgroundColor="#222731" Stroke="#2E3542" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,2">
+                            <Entry x:Name="EntryPatronGirisPin"
+                                   Placeholder="Patron Şifresi / PIN"
+                                   PlaceholderColor="#6B7485"
+                                   TextColor="#F5F7FA"
+                                   BackgroundColor="Transparent"
+                                   IsPassword="True" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <Label x:Name="LblDurum"
+                           Text=""
+                           TextColor="#FF8A80"
+                           FontSize="12"
+                           IsVisible="False" />
+
+                    <Button x:Name="BtnDevam"
+                            Text="Fırını Oluştur ve Başla"
+                            BackgroundColor="#2E7D32"
+                            TextColor="#FFFFFF"
+                            FontSize="15"
+                            FontAttributes="Bold"
+                            HeightRequest="50"
+                            CornerRadius="14"
+                            Margin="0,4,0,0"
+                            Clicked="OnDevamClicked" />
+
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="ekmekci.Views.GrupSecimPage"
+             Title="Servis Grubu Seç"
+             BackgroundColor="#0F1115">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,22,20,28"
+                             Spacing="12"
+                             MaximumWidthRequest="520"
+                             HorizontalOptions="Fill">
+
+            <VerticalStackLayout Spacing="4" Margin="4,0,4,10">
+                <Label Text="SERVİS GRUPLARI"
+                       TextColor="#7C8798"
+                       FontSize="12"
+                       FontAttributes="Bold"
+                       CharacterSpacing="1.2" />
+                <Label Text="Hangi grubun günlük tablosunu açmak istiyorsunuz?"
+                       TextColor="#F5F7FA"
+                       FontSize="18"
+                       FontAttributes="Bold" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout x:Name="GrupListesiContainer" Spacing="12" />
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

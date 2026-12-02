@@ -1,0 +1,264 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="ekmekci.MainPage"
+             Title="Ekmekçi"
+             BackgroundColor="#0F1115">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,28,20,32"
+                             Spacing="14"
+                             MaximumWidthRequest="520"
+                             HorizontalOptions="Fill">
+
+            <!-- Üst Başlık, Fırın/Rol ve Eşitleme Durumu -->
+            <VerticalStackLayout Spacing="6" Margin="4,0,4,12">
+                <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
+                    <Label x:Name="LblIsletmeRol"
+                           Grid.Column="0"
+                           Text="EKMEKÇİ  •  ANA MENÜ"
+                           TextColor="#90CAF9"
+                           FontSize="12"
+                           FontAttributes="Bold"
+                           CharacterSpacing="1.1"
+                           VerticalOptions="Center"
+                           LineBreakMode="TailTruncation" />
+                    <Button x:Name="BtnHizliEsitle"
+                            Grid.Column="1"
+                            Text="Bulut Eşitle"
+                            BackgroundColor="#222731"
+                            TextColor="#A5D6A7"
+                            FontSize="11.5"
+                            FontAttributes="Bold"
+                            HeightRequest="30"
+                            Padding="10,0"
+                            CornerRadius="10"
+                            Clicked="OnHizliEsitleClicked" />
+                </Grid>
+                <Label x:Name="LblTarih"
+                       Text="02 Aralık 2026, Çarşamba"
+                       TextColor="#FFFFFF"
+                       FontSize="24"
+                       FontAttributes="Bold" />
+            </VerticalStackLayout>
+
+            <!-- YENİ SÜRÜM GÜNCELLEME BANDI (Sadece yeni sürüm varsa görünür) -->
+            <Border x:Name="KartGuncelleme"
+                    BackgroundColor="#241E14"
+                    Stroke="#C87008"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 16"
+                    Padding="14,12"
+                    IsVisible="False">
+                <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10">
+                    <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                        <Label x:Name="LblGuncellemeBaslik"
+                               Text="Yeni Güncelleme Mevcut"
+                               TextColor="#FFCC80"
+                               FontSize="14"
+                               FontAttributes="Bold" />
+                        <Label x:Name="LblGuncellemeNot"
+                               Text="Yeni sürümü indirmek için dokunun."
+                               TextColor="#D7CCC8"
+                               FontSize="12"
+                               LineBreakMode="TailTruncation"
+                               MaxLines="2" />
+                    </VerticalStackLayout>
+                    <Button Grid.Column="1"
+                            Text="Güncelle"
+                            BackgroundColor="#C87008"
+                            TextColor="#FFFFFF"
+                            FontSize="13"
+                            FontAttributes="Bold"
+                            HeightRequest="38"
+                            MinimumHeightRequest="38"
+                            Padding="14,0"
+                            CornerRadius="10"
+                            VerticalOptions="Center"
+                            Clicked="OnGuncellemeClicked" />
+                </Grid>
+            </Border>
+
+            <!-- 1. SERVİS -->
+            <Border BackgroundColor="#1976D2"
+                    Stroke="#42A5F5"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 20"
+                    Padding="18,18"
+                    MinimumHeightRequest="96">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnServisClicked" />
+                    <PointerGestureRecognizer PointerEntered="OnKartHoverGirdi" PointerExited="OnKartHoverCikti" />
+                </Border.GestureRecognizers>
+                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="16" VerticalOptions="Center">
+                    <Border Grid.Column="0"
+                            WidthRequest="52"
+                            HeightRequest="52"
+                            BackgroundColor="#2B8AE8"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 14"
+                            VerticalOptions="Center">
+                        <Label Text="🚚"
+                               FontSize="24"
+                               HorizontalTextAlignment="Center"
+                               VerticalTextAlignment="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                        <Label Text="Servis"
+                               TextColor="#FFFFFF"
+                               FontSize="20"
+                               FontAttributes="Bold" />
+                        <Label Text="Günlük tablo, servis kontrol, müşteri ve ürün yönetimi"
+                               TextColor="#DCEEFF"
+                               FontSize="13" />
+                    </VerticalStackLayout>
+                    <Label Grid.Column="2"
+                           Text="›"
+                           TextColor="#FFFFFF"
+                           FontSize="28"
+                           FontAttributes="Bold"
+                           VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+            <!-- 2. ANA KASA (SADECE PATRON GÖRÜR) -->
+            <Border x:Name="KartAnaKasa"
+                    BackgroundColor="#1F5E3B"
+                    Stroke="#348B5B"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 20"
+                    Padding="18,18"
+                    MinimumHeightRequest="96">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnAnaKasaClicked" />
+                    <PointerGestureRecognizer PointerEntered="OnKartHoverGirdi" PointerExited="OnKartHoverCikti" />
+                </Border.GestureRecognizers>
+                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="16" VerticalOptions="Center">
+                    <Border Grid.Column="0"
+                            WidthRequest="52"
+                            HeightRequest="52"
+                            BackgroundColor="#28734A"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 14"
+                            VerticalOptions="Center">
+                        <Label Text="💰"
+                               FontSize="24"
+                               HorizontalTextAlignment="Center"
+                               VerticalTextAlignment="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                        <Label Text="Ana Kasa"
+                               TextColor="#FFFFFF"
+                               FontSize="20"
+                               FontAttributes="Bold" />
+                        <Label Text="Tezgah, gelen ürünler, çalışanlar, giderler ve kasa kontrol"
+                               TextColor="#D7F3E3"
+                               FontSize="13" />
+                    </VerticalStackLayout>
+                    <Label Grid.Column="2"
+                           Text="›"
+                           TextColor="#FFFFFF"
+                           FontSize="28"
+                           FontAttributes="Bold"
+                           VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+            <!-- 2B. DEĞİŞİKLİK BİLDİRİMLERİ (SADECE PATRON GÖRÜR) -->
+            <Border x:Name="KartBildirimler"
+                    BackgroundColor="#191C22"
+                    Stroke="#C87008"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="18,14"
+                    MinimumHeightRequest="72">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnBildirimlerClicked" />
+                    <PointerGestureRecognizer PointerEntered="OnKartHoverGirdi" PointerExited="OnKartHoverCikti" />
+                </Border.GestureRecognizers>
+                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="16" VerticalOptions="Center">
+                    <Border Grid.Column="0"
+                            WidthRequest="44"
+                            HeightRequest="44"
+                            BackgroundColor="#332613"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 12"
+                            VerticalOptions="Center">
+                        <Label Text="🔔"
+                               FontSize="20"
+                               HorizontalTextAlignment="Center"
+                               VerticalTextAlignment="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                        <Label Text="Bildirimler"
+                               TextColor="#FFCC80"
+                               FontSize="16"
+                               FontAttributes="Bold" />
+                        <Label x:Name="LblBildirimAlt"
+                               Text="Geçmiş gün değişiklik bildirimleri"
+                               TextColor="#9AA3B2"
+                               FontSize="12.5" />
+                    </VerticalStackLayout>
+                    <Border x:Name="BildirimRozet"
+                            Grid.Column="2"
+                            BackgroundColor="#C87008"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 12"
+                            Padding="10,4"
+                            VerticalOptions="Center"
+                            IsVisible="False">
+                        <Label x:Name="LblBildirimSayisi"
+                               Text="0"
+                               TextColor="#FFFFFF"
+                               FontSize="12"
+                               FontAttributes="Bold" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- 3. AYARLAR VE YEDEKLEME -->
+            <Border BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="18,14"
+                    MinimumHeightRequest="76"
+                    Margin="0,8,0,0">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnAyarlarClicked" />
+                    <PointerGestureRecognizer PointerEntered="OnKartHoverGirdi" PointerExited="OnKartHoverCikti" />
+                </Border.GestureRecognizers>
+                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="16" VerticalOptions="Center">
+                    <Border Grid.Column="0"
+                            WidthRequest="44"
+                            HeightRequest="44"
+                            BackgroundColor="#232833"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 12"
+                            VerticalOptions="Center">
+                        <Label Text="⚙️"
+                               FontSize="20"
+                               HorizontalTextAlignment="Center"
+                               VerticalTextAlignment="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                        <Label Text="Ayarlar ve Yedekleme"
+                               TextColor="#F5F7FA"
+                               FontSize="16"
+                               FontAttributes="Bold" />
+                        <Label Text="ZIP yedek alma, geri yükleme ve bakım"
+                               TextColor="#9AA3B2"
+                               FontSize="12.5" />
+                    </VerticalStackLayout>
+                    <Label Grid.Column="2"
+                           Text="›"
+                           TextColor="#6B7485"
+                           FontSize="24"
+                           VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

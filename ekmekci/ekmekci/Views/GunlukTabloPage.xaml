@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="ekmekci.Views.GunlukTabloPage"
+             Title="Günlük Tablo"
+             BackgroundColor="#0F1115">
+
+    <Grid RowDefinitions="Auto, *, Auto">
+
+        <!-- 1. ÜST BAR: TARİH SEÇİCİ VE ARAMA -->
+        <Border Grid.Row="0"
+                BackgroundColor="#191C22"
+                Stroke="#2A2F3A"
+                StrokeThickness="1"
+                Padding="12,10">
+            <VerticalStackLayout Spacing="8">
+                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="10">
+                    <Button Grid.Column="0"
+                            Text="◀"
+                            BackgroundColor="#222731"
+                            TextColor="#F5F7FA"
+                            WidthRequest="44"
+                            HeightRequest="42"
+                            CornerRadius="12"
+                            Clicked="OnOncekiGunClicked" />
+
+                    <Border Grid.Column="1"
+                            BackgroundColor="#222731"
+                            Stroke="#2A2F3A"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 12"
+                            Padding="8,0">
+                        <DatePicker x:Name="TarihSecici"
+                                    Format="dd MMMM yyyy, dddd"
+                                    TextColor="#F5F7FA"
+                                    BackgroundColor="Transparent"
+                                    HorizontalOptions="Fill"
+                                    DateSelected="OnTarihSecildi" />
+                    </Border>
+
+                    <Button Grid.Column="2"
+                            Text="▶"
+                            BackgroundColor="#222731"
+                            TextColor="#F5F7FA"
+                            WidthRequest="44"
+                            HeightRequest="42"
+                            CornerRadius="12"
+                            Clicked="OnSonrakiGunClicked" />
+                </Grid>
+
+                <Border BackgroundColor="#222731"
+                        Stroke="#2A2F3A"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 10"
+                        Padding="10,0">
+                    <Entry x:Name="EntryDukkanAra"
+                           Placeholder="Dükkan ara..."
+                           PlaceholderColor="#6B7485"
+                           TextColor="#F5F7FA"
+                           BackgroundColor="Transparent"
+                           FontSize="13.5"
+                           HeightRequest="38"
+                           TextChanged="OnDukkanAraDegisti" />
+                </Border>
+            </VerticalStackLayout>
+        </Border>
+
+        <!-- 2. GÜNLÜK TABLO -->
+        <ScrollView Grid.Row="1" Orientation="Both" Padding="12">
+            <Border BackgroundColor="#232833"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 14"
+                    Padding="1"
+                    VerticalOptions="Start"
+                    HorizontalOptions="Start">
+                <Grid x:Name="TabloGrid"
+                      RowSpacing="1"
+                      ColumnSpacing="1"
+                      BackgroundColor="#232833"
+                      VerticalOptions="Start"
+                      HorizontalOptions="Start" />
+            </Border>
+        </ScrollView>
+
+        <!-- 3. ALT ÖZET BARI -->
+        <Border Grid.Row="2"
+                BackgroundColor="#191C22"
+                Stroke="#2A2F3A"
+                StrokeThickness="1"
+                Padding="16,12,16,18">
+            <Grid ColumnDefinitions="*, Auto">
+                <Label Text="Günlük Toplam Alınan"
+                       TextColor="#9AA3B2"
+                       FontSize="14"
+                       VerticalOptions="Center" />
+                <Label x:Name="LblGunToplamAlinan"
+                       Grid.Column="1"
+                       Text="0 ₺"
+                       TextColor="#81C784"
+                       FontSize="18"
+                       FontAttributes="Bold"
+                       VerticalOptions="Center" />
+            </Grid>
+        </Border>
+
+        <!-- 4. SAYI / TAHSİLAT GİRİŞ POPUP -->
+        <Grid x:Name="GirisPopupOverlay"
+              Grid.RowSpan="3"
+              BackgroundColor="#CC080A0E"
+              IsVisible="False"
+              Padding="20">
+            <Border BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 20"
+                    Padding="20"
+                    VerticalOptions="Center"
+                    MaximumWidthRequest="400">
+                <VerticalStackLayout Spacing="12">
+                    <Label x:Name="LblGirisBaslik"
+                           Text="Değer Girin"
+                           TextColor="#F5F7FA"
+                           FontSize="16"
+                           FontAttributes="Bold" />
+
+                    <!-- Sadece Verilen girişinde gün içi seferleri listeler -->
+                    <ScrollView x:Name="SeferlerScroll"
+                                MaximumHeightRequest="210"
+                                IsVisible="False">
+                        <VerticalStackLayout x:Name="SeferlerPanel"
+                                             Spacing="6" />
+                    </ScrollView>
+
+                    <Border x:Name="TekDegerWrapper"
+                            BackgroundColor="#222731"
+                            Stroke="#2E3542"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 12"
+                            Padding="8,2">
+                        <Entry x:Name="EntryGirisDeger"
+                               Placeholder="0"
+                               PlaceholderColor="#6B7485"
+                               TextColor="#F5F7FA"
+                               BackgroundColor="Transparent"
+                               FontSize="20"
+                               HorizontalTextAlignment="Center"
+                               Keyboard="Numeric"
+                               Completed="OnGirisKaydetClicked" />
+                    </Border>
+
+                    <!-- Sadece Tahsilat (Alınan) girişinde: Aynı gün hem Nakit hem IBAN girilebilir -->
+                    <Grid x:Name="OdemeTipiPanel"
+                          ColumnDefinitions="*, *"
+                          ColumnSpacing="10"
+                          IsVisible="False">
+                        <VerticalStackLayout Grid.Column="0" Spacing="4">
+                            <Label Text="Nakit (₺)" TextColor="#81C784" FontSize="12" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+                            <Border BackgroundColor="#222731" Stroke="#2E7D32" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="8,2">
+                                <Entry x:Name="EntryTahsilatNakit"
+                                       Placeholder="0"
+                                       PlaceholderColor="#6B7485"
+                                       TextColor="#F5F7FA"
+                                       BackgroundColor="Transparent"
+                                       FontSize="18"
+                                       HorizontalTextAlignment="Center"
+                                       Keyboard="Numeric"
+                                       Completed="OnGirisKaydetClicked" />
+                            </Border>
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="4">
+                            <Label Text="IBAN (₺)" TextColor="#90CAF9" FontSize="12" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+                            <Border BackgroundColor="#222731" Stroke="#1976D2" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="8,2">
+                                <Entry x:Name="EntryTahsilatIban"
+                                       Placeholder="0"
+                                       PlaceholderColor="#6B7485"
+                                       TextColor="#F5F7FA"
+                                       BackgroundColor="Transparent"
+                                       FontSize="18"
+                                       HorizontalTextAlignment="Center"
+                                       Keyboard="Numeric"
+                                       Completed="OnGirisKaydetClicked" />
+                            </Border>
+                        </VerticalStackLayout>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="*, *" ColumnSpacing="10" Margin="0,4,0,0">
+                        <Button Grid.Column="0"
+                                Text="Kapat"
+                                BackgroundColor="#262C36"
+                                TextColor="#D0D7E2"
+                                FontSize="14"
+                                HeightRequest="46"
+                                Padding="10,0"
+                                CornerRadius="12"
+                                HorizontalOptions="Fill"
+                                Clicked="OnGirisIptalClicked" />
+                        <Button x:Name="BtnGirisKaydet"
+                                Grid.Column="1"
+                                Text="Kaydet"
+                                BackgroundColor="#1976D2"
+                                TextColor="#FFFFFF"
+                                FontSize="14"
+                                FontAttributes="Bold"
+                                HeightRequest="46"
+                                Padding="10,0"
+                                CornerRadius="12"
+                                HorizontalOptions="Fill"
+                                Clicked="OnGirisKaydetClicked" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+
+        <!-- 5. MÜŞTERİ HIZLI AYAR POPUP (Dükkan adına tıklayınca açılır) -->
+        <Grid x:Name="MusteriAyarPopupOverlay"
+              Grid.RowSpan="3"
+              BackgroundColor="#CC080A0E"
+              IsVisible="False"
+              Padding="16">
+            <Border BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 20"
+                    Padding="20"
+                    VerticalOptions="Center"
+                    MaximumWidthRequest="440"
+                    MaximumHeightRequest="580">
+                <ScrollView>
+                    <VerticalStackLayout Spacing="12">
+                        <Label x:Name="LblMusteriAyarBaslik"
+                               Text="Müşteri Ayarları"
+                               TextColor="#F5F7FA"
+                               FontSize="17"
+                               FontAttributes="Bold" />
+
+                        <Label Text="Ürünler (Aktif / İade / Fiyat)"
+                               TextColor="#90CAF9"
+                               FontSize="13"
+                               FontAttributes="Bold" />
+
+                        <VerticalStackLayout x:Name="MusteriAyarUrunContainer" Spacing="8" />
+
+                        <Grid ColumnDefinitions="*, *" ColumnSpacing="10" Margin="0,8,0,0">
+                            <Button Grid.Column="0"
+                                    Text="İptal"
+                                    BackgroundColor="#262C36"
+                                    TextColor="#D0D7E2"
+                                    FontSize="14"
+                                    HeightRequest="46"
+                                    Padding="10,0"
+                                    CornerRadius="12"
+                                    HorizontalOptions="Fill"
+                                    Clicked="OnMusteriAyarIptalClicked" />
+                            <Button Grid.Column="1"
+                                    Text="Kaydet"
+                                    BackgroundColor="#2E7D32"
+                                    TextColor="#FFFFFF"
+                                    FontSize="14"
+                                    FontAttributes="Bold"
+                                    HeightRequest="46"
+                                    Padding="10,0"
+                                    CornerRadius="12"
+                                    HorizontalOptions="Fill"
+                                    Clicked="OnMusteriAyarKaydetClicked" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </ScrollView>
+            </Border>
+        </Grid>
+
+    </Grid>
+</ContentPage>

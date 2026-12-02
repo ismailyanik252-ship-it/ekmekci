@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="ekmekci.Views.AnaKasaMenuPage"
+             Title="Ana Kasa"
+             BackgroundColor="#0F1115">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,22,20,28"
+                             Spacing="12"
+                             MaximumWidthRequest="520"
+                             HorizontalOptions="Fill">
+
+            <VerticalStackLayout Spacing="4" Margin="4,0,4,10">
+                <Label Text="ANA KASA MODÜLÜ"
+                       TextColor="#7C8798"
+                       FontSize="12"
+                       FontAttributes="Bold"
+                       CharacterSpacing="1.2" />
+                <Label Text="Tezgah, gelen ürünler, giderler ve kasa kontrolü"
+                       TextColor="#F5F7FA"
+                       FontSize="19"
+                       FontAttributes="Bold" />
+            </VerticalStackLayout>
+
+            <!-- 1. GÜNLÜK KASA -->
+            <Border BackgroundColor="#1F5E3B"
+                    Stroke="#348B5B"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="16,14"
+                    MinimumHeightRequest="84">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnGunlukKasaClicked" />
+                    <PointerGestureRecognizer PointerEntered="OnKartHoverGirdi" PointerExited="OnKartHoverCikti" />
+                </Border.GestureRecognizers>
+                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="14" VerticalOptions="Center">
+                    <Border Grid.Column="0" WidthRequest="46" HeightRequest="46" BackgroundColor="#28734A" StrokeThickness="0" StrokeShape="RoundRectangle 13" VerticalOptions="Center">
+                        <Label Text="💰" FontSize="22" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                        <Label Text="Günlük Kasa" TextColor="#FFFFFF" FontSize="18" FontAttributes="Bold" />
+                        <Label Text="Tezgah geliri, otomatik servis geliri ve net nakit" TextColor="#D7F3E3" FontSize="12.5" />
+                    </VerticalStackLayout>
+                    <Label Grid.Column="2" Text="›" TextColor="#FFFFFF" FontSize="26" FontAttributes="Bold" VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+            <!-- 2. GELEN ÜRÜN TABLOSU -->
+            <Border BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="16,14"
+                    MinimumHeightRequest="74">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnGelenUrunClicked" />
+                    <PointerGestureRecognizer PointerEntered="OnKartHoverGirdi" PointerExited="OnKartHoverCikti" />
+                </Border.GestureRecognizers>
+                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="14" VerticalOptions="Center">
+                    <Border Grid.Column="0" WidthRequest="44" HeightRequest="44" BackgroundColor="#2E2314" StrokeThickness="0" StrokeShape="RoundRectangle 12" VerticalOptions="Center">
+                        <Label Text="🥐" FontSize="20" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                        <Label Text="Gelen Ürün Tablosu" TextColor="#F5F7FA" FontSize="16" FontAttributes="Bold" />
+                        <Label Text="Günlük gelen adet, iade, gider toplamı ve ödeme" TextColor="#9AA3B2" FontSize="12.5" />
+                    </VerticalStackLayout>
+                    <Label Grid.Column="2" Text="›" TextColor="#6B7485" FontSize="24" VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+            <!-- 3. ÇALIŞANLAR -->
+            <Border BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="16,14"
+                    MinimumHeightRequest="74">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnCalisanlarClicked" />
+                    <PointerGestureRecognizer PointerEntered="OnKartHoverGirdi" PointerExited="OnKartHoverCikti" />
+                </Border.GestureRecognizers>
+                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="14" VerticalOptions="Center">
+                    <Border Grid.Column="0" WidthRequest="44" HeightRequest="44" BackgroundColor="#1B2838" StrokeThickness="0" StrokeShape="RoundRectangle 12" VerticalOptions="Center">
+                        <Label Text="👷" FontSize="20" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                        <Label Text="Çalışanlar" TextColor="#F5F7FA" FontSize="16" FontAttributes="Bold" />
+                        <Label Text="Ödenen gün takibi, günlük/haftalık ödeme ve avans" TextColor="#9AA3B2" FontSize="12.5" />
+                    </VerticalStackLayout>
+                    <Label Grid.Column="2" Text="›" TextColor="#6B7485" FontSize="24" VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+            <!-- 4. GİDERLER -->
+            <Border BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="16,14"
+                    MinimumHeightRequest="74">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnGiderlerClicked" />
+                    <PointerGestureRecognizer PointerEntered="OnKartHoverGirdi" PointerExited="OnKartHoverCikti" />
+                </Border.GestureRecognizers>
+                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="14" VerticalOptions="Center">
+                    <Border Grid.Column="0" WidthRequest="44" HeightRequest="44" BackgroundColor="#331E24" StrokeThickness="0" StrokeShape="RoundRectangle 12" VerticalOptions="Center">
+                        <Label Text="🧾" FontSize="20" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                        <Label Text="Giderler" TextColor="#F5F7FA" FontSize="16" FontAttributes="Bold" />
+                        <Label Text="Dinamik gider grupları ve günlük geçici giderler" TextColor="#9AA3B2" FontSize="12.5" />
+                    </VerticalStackLayout>
+                    <Label Grid.Column="2" Text="›" TextColor="#6B7485" FontSize="24" VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+            <!-- 5. KASA KONTROL -->
+            <Border BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="16,14"
+                    MinimumHeightRequest="74">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnKasaKontrolClicked" />
+                    <PointerGestureRecognizer PointerEntered="OnKartHoverGirdi" PointerExited="OnKartHoverCikti" />
+                </Border.GestureRecognizers>
+                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="14" VerticalOptions="Center">
+                    <Border Grid.Column="0" WidthRequest="44" HeightRequest="44" BackgroundColor="#1A2C34" StrokeThickness="0" StrokeShape="RoundRectangle 12" VerticalOptions="Center">
+                        <Label Text="📈" FontSize="20" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                        <Label Text="Kasa Kontrol" TextColor="#F5F7FA" FontSize="16" FontAttributes="Bold" />
+                        <Label Text="Kasa devri, grup giderleri, tedarikçi ve çalışan özeti" TextColor="#9AA3B2" FontSize="12.5" />
+                    </VerticalStackLayout>
+                    <Label Grid.Column="2" Text="›" TextColor="#6B7485" FontSize="24" VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+            <!-- YÖNETİM -->
+            <Label Text="TEDARİKÇİ VE ÜRÜN YÖNETİMİ"
+                   TextColor="#7C8798"
+                   FontSize="11.5"
+                   FontAttributes="Bold"
+                   CharacterSpacing="1.2"
+                   Margin="6,8,0,-4" />
+
+            <!-- 6. TEDARİKÇİ YÖNETİMİ -->
+            <Border BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="16,14"
+                    MinimumHeightRequest="74">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnTedarikciYonetimClicked" />
+                    <PointerGestureRecognizer PointerEntered="OnKartHoverGirdi" PointerExited="OnKartHoverCikti" />
+                </Border.GestureRecognizers>
+                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="14" VerticalOptions="Center">
+                    <Border Grid.Column="0" WidthRequest="44" HeightRequest="44" BackgroundColor="#162D23" StrokeThickness="0" StrokeShape="RoundRectangle 12" VerticalOptions="Center">
+                        <Label Text="🚚" FontSize="20" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                        <Label Text="Tedarikçi Yönetimi" TextColor="#F5F7FA" FontSize="16" FontAttributes="Bold" />
+                        <Label Text="Tedarikçiler, getirdiği ürünler, alış fiyatı ve borç" TextColor="#9AA3B2" FontSize="12.5" />
+                    </VerticalStackLayout>
+                    <Label Grid.Column="2" Text="›" TextColor="#6B7485" FontSize="24" VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+            <!-- 7. KASA ÜRÜN YÖNETİMİ -->
+            <Border BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="16,14"
+                    MinimumHeightRequest="74">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnKasaUrunYonetimClicked" />
+                    <PointerGestureRecognizer PointerEntered="OnKartHoverGirdi" PointerExited="OnKartHoverCikti" />
+                </Border.GestureRecognizers>
+                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="14" VerticalOptions="Center">
+                    <Border Grid.Column="0" WidthRequest="44" HeightRequest="44" BackgroundColor="#2A2233" StrokeThickness="0" StrokeShape="RoundRectangle 12" VerticalOptions="Center">
+                        <Label Text="🥨" FontSize="20" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                        <Label Text="Kasa Ürünleri" TextColor="#F5F7FA" FontSize="16" FontAttributes="Bold" />
+                        <Label Text="Açma, poğaça, simit vb. gelen ürün kataloğu" TextColor="#9AA3B2" FontSize="12.5" />
+                    </VerticalStackLayout>
+                    <Label Grid.Column="2" Text="›" TextColor="#6B7485" FontSize="24" VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+            <!-- SERVİSÇİ YETKİ VE KOD YÖNETİMİ -->
+            <Label Text="SERVİSÇİ YETKİ VE DENETİM"
+                   TextColor="#7C8798"
+                   FontSize="11.5"
+                   FontAttributes="Bold"
+                   CharacterSpacing="1.2"
+                   Margin="6,8,0,-4" />
+
+            <!-- 8. SERVİSÇİ YETKİLERİ VE SERVİS KODU -->
+            <Border BackgroundColor="#191C22"
+                    Stroke="#C87008"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="16,14"
+                    MinimumHeightRequest="74">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnServisciYetkiClicked" />
+                    <PointerGestureRecognizer PointerEntered="OnKartHoverGirdi" PointerExited="OnKartHoverCikti" />
+                </Border.GestureRecognizers>
+                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="14" VerticalOptions="Center">
+                    <Border Grid.Column="0" WidthRequest="44" HeightRequest="44" BackgroundColor="#332613" StrokeThickness="0" StrokeShape="RoundRectangle 12" VerticalOptions="Center">
+                        <Label Text="🔑" FontSize="20" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                        <Label Text="Servisçi Yetkileri ve Kodu" TextColor="#FFCC80" FontSize="16" FontAttributes="Bold" />
+                        <Label Text="Servis kodu paylaşımı, geçmiş kayıt / zam / fiyat yetkileri" TextColor="#9AA3B2" FontSize="12.5" />
+                    </VerticalStackLayout>
+                    <Label Grid.Column="2" Text="›" TextColor="#FFCC80" FontSize="24" VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

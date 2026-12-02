@@ -1,0 +1,482 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="ekmekci.Views.MusteriYonetimPage"
+             Title="Müşteri Yönetimi"
+             BackgroundColor="#0F1115">
+
+    <Grid RowDefinitions="Auto, *, Auto">
+
+        <!-- 1. ÜST BAR: MÜŞTERİ GRUPLARI VE PASİF GÖSTER -->
+        <Border Grid.Row="0"
+                BackgroundColor="#191C22"
+                Stroke="#2A2F3A"
+                StrokeThickness="1"
+                Padding="14,12">
+            <VerticalStackLayout Spacing="10" MaximumWidthRequest="640" HorizontalOptions="Fill">
+                <Grid ColumnDefinitions="*, Auto, Auto" ColumnSpacing="8">
+                    <Border Grid.Column="0"
+                            BackgroundColor="#222731"
+                            Stroke="#2A2F3A"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 12"
+                            Padding="8,0">
+                        <Picker x:Name="PickerGrupFiltre"
+                                Title="Grup Filtrele"
+                                TextColor="#F5F7FA"
+                                TitleColor="#9AA3B2"
+                                BackgroundColor="Transparent"
+                                SelectedIndexChanged="OnGrupFiltreDegisti" />
+                    </Border>
+
+                    <Button Grid.Column="1"
+                            Text="+ Grup"
+                            BackgroundColor="#262D3B"
+                            TextColor="#F5F7FA"
+                            FontAttributes="Bold"
+                            CornerRadius="12"
+                            Clicked="OnGrupEkleClicked" />
+
+                    <Button Grid.Column="2"
+                            Text="Sil"
+                            BackgroundColor="#3D1C22"
+                            TextColor="#F28B82"
+                            FontAttributes="Bold"
+                            CornerRadius="12"
+                            Clicked="OnGrupSilClicked" />
+                </Grid>
+
+                <Border BackgroundColor="#222731"
+                        Stroke="#2A2F3A"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 10"
+                        Padding="10,0">
+                    <Entry x:Name="EntryMusteriAra"
+                           Placeholder="Dükkan ara..."
+                           PlaceholderColor="#6B7485"
+                           TextColor="#F5F7FA"
+                           BackgroundColor="Transparent"
+                           FontSize="13.5"
+                           HeightRequest="38"
+                           TextChanged="OnMusteriAraDegisti" />
+                </Border>
+
+                <Grid ColumnDefinitions="*, Auto">
+                    <Label x:Name="LblPasifMusteriFiltre"
+                           Grid.Column="0"
+                           Text="Pasif Müşterileri Göster (0)"
+                           TextColor="#9AA3B2"
+                           FontSize="13"
+                           VerticalOptions="Center" />
+                    <Switch x:Name="SwPasifMusteriGoster"
+                            Grid.Column="1"
+                            OnColor="#1976D2"
+                            ThumbColor="White"
+                            Toggled="OnPasifGosterToggled" />
+                </Grid>
+            </VerticalStackLayout>
+        </Border>
+
+        <!-- 2. MÜŞTERİ LİSTESİ -->
+        <ScrollView Grid.Row="1" Padding="14">
+            <VerticalStackLayout x:Name="MusteriListesiContainer"
+                                 Spacing="10"
+                                 MaximumWidthRequest="640"
+                                 HorizontalOptions="Fill" />
+        </ScrollView>
+
+        <!-- 3. ALT BUTONLAR: SEÇMELİ TOPLU ZAM & YENİ MÜŞTERİ EKLE -->
+        <Border Grid.Row="2"
+                BackgroundColor="#191C22"
+                Stroke="#2A2F3A"
+                StrokeThickness="1"
+                Padding="14,12,14,18">
+            <Grid ColumnDefinitions="*, *"
+                  ColumnSpacing="10"
+                  MaximumWidthRequest="640"
+                  HorizontalOptions="Fill">
+                <Button Grid.Column="0"
+                        Text="Tarihli Zam"
+                        BackgroundColor="#C87008"
+                        TextColor="#FFFFFF"
+                        FontSize="14.5"
+                        FontAttributes="Bold"
+                        HeightRequest="48"
+                        Padding="10,0"
+                        CornerRadius="12"
+                        HorizontalOptions="Fill"
+                        LineBreakMode="TailTruncation"
+                        Clicked="OnTopluZamAcClicked" />
+                <Button Grid.Column="1"
+                        Text="+ Yeni Müşteri"
+                        BackgroundColor="#1976D2"
+                        TextColor="#FFFFFF"
+                        FontSize="14.5"
+                        FontAttributes="Bold"
+                        HeightRequest="48"
+                        Padding="10,0"
+                        CornerRadius="12"
+                        HorizontalOptions="Fill"
+                        LineBreakMode="TailTruncation"
+                        Clicked="OnYeniMusteriClicked" />
+            </Grid>
+        </Border>
+
+        <!-- 4. MÜŞTERİ EKLEME / DÜZENLEME POPUP -->
+        <Grid x:Name="PopupOverlay"
+              Grid.RowSpan="3"
+              BackgroundColor="#CC080A0E"
+              IsVisible="False"
+              Padding="16">
+            <Border BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 20"
+                    Padding="20"
+                    VerticalOptions="Center"
+                    MaximumWidthRequest="460"
+                    MaximumHeightRequest="630">
+                <ScrollView>
+                    <VerticalStackLayout Spacing="12">
+
+                        <Label x:Name="LblPopupBaslik"
+                               Text="Yeni Müşteri"
+                               TextColor="#F5F7FA"
+                               FontSize="18"
+                               FontAttributes="Bold" />
+
+                        <Border BackgroundColor="#222731"
+                                Stroke="#2E3542"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 12"
+                                Padding="8,2">
+                            <Entry x:Name="EntryDukkanAd"
+                                   Placeholder="Dükkan Adı (örn: Ahmet Market)"
+                                   PlaceholderColor="#6B7485"
+                                   TextColor="#F5F7FA"
+                                   BackgroundColor="Transparent" />
+                        </Border>
+
+                        <Border BackgroundColor="#222731"
+                                Stroke="#2E3542"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 12"
+                                Padding="8,0">
+                            <Picker x:Name="PickerMusteriGrubu"
+                                    Title="Müşteri Grubu Seçin"
+                                    TextColor="#F5F7FA"
+                                    TitleColor="#9AA3B2"
+                                    BackgroundColor="Transparent" />
+                        </Border>
+
+                        <Label Text="Devreden Borç (₺)"
+                               TextColor="#9AA3B2"
+                               FontSize="12"
+                               Margin="2,2,0,-6" />
+
+                        <Border BackgroundColor="#222731"
+                                Stroke="#2E3542"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 12"
+                                Padding="8,2">
+                            <Entry x:Name="EntryDevredenBorc"
+                                   Placeholder="Devreden Borç (₺) - Yoksa 0"
+                                   PlaceholderColor="#6B7485"
+                                   TextColor="#F5F7FA"
+                                   BackgroundColor="Transparent"
+                                   Keyboard="Numeric" />
+                        </Border>
+
+                        <Label Text="Ürünler (Aktif / İade / Fiyat)"
+                               TextColor="#90CAF9"
+                               FontSize="13.5"
+                               FontAttributes="Bold"
+                               Margin="0,4,0,0" />
+
+                        <VerticalStackLayout x:Name="UrunAtamaContainer" Spacing="8" />
+
+                        <!-- Aktif / Pasif Durumu (Düzenlemede görünür) -->
+                        <Border x:Name="AktifDurumPanel"
+                                BackgroundColor="#222731"
+                                Stroke="#2E3542"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 12"
+                                Padding="12,8"
+                                IsVisible="False">
+                            <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10">
+                                <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                    <Label x:Name="LblMusteriAktifDurum"
+                                           Text="Durum: Aktif"
+                                           TextColor="#81C784"
+                                           FontSize="13"
+                                           FontAttributes="Bold" />
+                                    <Label Text="Pasife alındığında günlük tabloda gizlenir, geçmiş rapor ve borçlar korunur."
+                                           TextColor="#8A94A6"
+                                           FontSize="11" />
+                                </VerticalStackLayout>
+                                <Switch x:Name="SwMusteriAktif"
+                                        Grid.Column="1"
+                                        IsToggled="True"
+                                        OnColor="#2E7D32"
+                                        ThumbColor="White"
+                                        VerticalOptions="Center"
+                                        Toggled="OnPopupAktifToggled" />
+                            </Grid>
+                        </Border>
+
+                        <!-- BUTONLAR -->
+                        <Grid ColumnDefinitions="*, *" ColumnSpacing="10" Margin="0,6,0,0">
+                            <Button Grid.Column="0"
+                                    Text="İptal"
+                                    BackgroundColor="#262C36"
+                                    TextColor="#D0D7E2"
+                                    FontSize="14"
+                                    HeightRequest="46"
+                                    Padding="10,0"
+                                    CornerRadius="12"
+                                    HorizontalOptions="Fill"
+                                    Clicked="OnPopupIptalClicked" />
+                            <Button Grid.Column="1"
+                                    Text="Kaydet"
+                                    BackgroundColor="#2E7D32"
+                                    TextColor="#FFFFFF"
+                                    FontSize="14"
+                                    FontAttributes="Bold"
+                                    HeightRequest="46"
+                                    Padding="10,0"
+                                    CornerRadius="12"
+                                    HorizontalOptions="Fill"
+                                    Clicked="OnPopupKaydetClicked" />
+                        </Grid>
+
+                        <!-- Pasif Müşteriler Alanı (Yeni Müşteri Ekleme ekranında görünür) -->
+                        <VerticalStackLayout x:Name="PasifMusterilerPanel"
+                                             Spacing="8"
+                                             Margin="0,8,0,0"
+                                             IsVisible="False">
+                            <BoxView HeightRequest="1" Color="#2A2F3A" />
+                            <Label x:Name="LblPasifMusterilerBaslik"
+                                   Text="Pasif Müşteriler (0)"
+                                   TextColor="#FFCC80"
+                                   FontSize="14"
+                                   FontAttributes="Bold" />
+                            <Label Text="Daha önce pasife alınan dükkanlar — aynı isimle tekrar eklemek yerine buradan aktif edebilir veya üzerine dokunup düzenleyebilirsiniz."
+                                   TextColor="#8A94A6"
+                                   FontSize="11" />
+                            <VerticalStackLayout x:Name="PasifMusterilerContainer" Spacing="6" />
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </ScrollView>
+            </Border>
+        </Grid>
+
+        <!-- 5. TARİHLİ ZAM (YENİ FİYAT) POPUP -->
+        <Grid x:Name="TopluZamPopupOverlay"
+              Grid.RowSpan="3"
+              BackgroundColor="#CC080A0E"
+              IsVisible="False"
+              Padding="16">
+            <Border BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 20"
+                    Padding="18"
+                    VerticalOptions="Center"
+                    MaximumWidthRequest="500"
+                    MaximumHeightRequest="690">
+                <VerticalStackLayout Spacing="9">
+                    <Label Text="Tarihli Zam (Yeni Fiyat)"
+                           TextColor="#F5F7FA"
+                           FontSize="18"
+                           FontAttributes="Bold" />
+
+                    <!-- Sekme: Yeni Zam / Zam Geçmişi -->
+                    <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
+                        <Button x:Name="BtnZamTabYeni"
+                                Grid.Column="0"
+                                Text="Yeni Zam Gir"
+                                BackgroundColor="#C87008"
+                                TextColor="#FFFFFF"
+                                FontSize="12.5"
+                                FontAttributes="Bold"
+                                HeightRequest="36"
+                                CornerRadius="10"
+                                Clicked="OnZamTabYeniClicked" />
+                        <Button x:Name="BtnZamTabGecmis"
+                                Grid.Column="1"
+                                Text="Zam Geçmişi"
+                                BackgroundColor="#222731"
+                                TextColor="#9AA3B2"
+                                FontSize="12.5"
+                                FontAttributes="Bold"
+                                HeightRequest="36"
+                                CornerRadius="10"
+                                Clicked="OnZamTabGecmisClicked" />
+                    </Grid>
+
+                    <VerticalStackLayout x:Name="ZamYeniPanel" Spacing="9">
+                    <Label Text="Seçilen günden önceki fiyatlar etkilenmez; o gün ve sonrasında sadece yeni fiyat yazdığınız dükkanlar zamlanır."
+                           TextColor="#8A94A6"
+                           FontSize="11.5" />
+
+                    <!-- Başlangıç Tarihi -->
+                    <Border BackgroundColor="#222731"
+                            Stroke="#2E3542"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 12"
+                            Padding="12,6">
+                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10">
+                            <Label Grid.Column="0"
+                                   Text="Zam Başlangıç Tarihi"
+                                   TextColor="#FFCC80"
+                                   FontSize="13"
+                                   FontAttributes="Bold"
+                                   VerticalOptions="Center" />
+                            <DatePicker x:Name="PickerZamTarih"
+                                        Grid.Column="1"
+                                        Format="dd.MM.yyyy"
+                                        TextColor="#F5F7FA"
+                                        BackgroundColor="Transparent"
+                                        DateSelected="OnZamTarihDegisti" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Ürün ve Grup Seçimi -->
+                    <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
+                        <Border Grid.Column="0"
+                                BackgroundColor="#222731"
+                                Stroke="#2E3542"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 12"
+                                Padding="8,0">
+                            <Picker x:Name="PickerZamUrun"
+                                    Title="Ürün Seçin"
+                                    TextColor="#F5F7FA"
+                                    TitleColor="#9AA3B2"
+                                    BackgroundColor="Transparent"
+                                    SelectedIndexChanged="OnZamUrunDegisti" />
+                        </Border>
+                        <Border Grid.Column="1"
+                                BackgroundColor="#222731"
+                                Stroke="#2E3542"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 12"
+                                Padding="8,0">
+                            <Picker x:Name="PickerZamGrupFiltre"
+                                    Title="Grup Filtrele"
+                                    TextColor="#F5F7FA"
+                                    TitleColor="#9AA3B2"
+                                    BackgroundColor="Transparent"
+                                    SelectedIndexChanged="OnZamGrupFiltreDegisti" />
+                        </Border>
+                    </Grid>
+
+                    <!-- Hızlı Doldurma + Seçim Butonları -->
+                    <Grid ColumnDefinitions="*, Auto, Auto, Auto" ColumnSpacing="6">
+                        <Border Grid.Column="0"
+                                BackgroundColor="#222731"
+                                Stroke="#2E3542"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 10"
+                                Padding="8,0">
+                            <Entry x:Name="EntryZamHizliFiyat"
+                                   Placeholder="Seçililere yeni fiyat (₺)"
+                                   PlaceholderColor="#6B7485"
+                                   TextColor="#F5F7FA"
+                                   BackgroundColor="Transparent"
+                                   FontSize="13"
+                                   Keyboard="Numeric" />
+                        </Border>
+                        <Button Grid.Column="1"
+                                Text="Yaz"
+                                BackgroundColor="#1976D2"
+                                TextColor="#FFFFFF"
+                                FontSize="12"
+                                FontAttributes="Bold"
+                                Padding="12,0"
+                                HeightRequest="38"
+                                CornerRadius="10"
+                                Clicked="OnZamHizliDoldurClicked" />
+                        <Button Grid.Column="2"
+                                Text="Tümü"
+                                BackgroundColor="#2E7D32"
+                                TextColor="#FFFFFF"
+                                FontSize="12"
+                                Padding="10,0"
+                                HeightRequest="38"
+                                CornerRadius="10"
+                                Clicked="OnZamTumunuSecClicked" />
+                        <Button Grid.Column="3"
+                                Text="Temizle"
+                                BackgroundColor="#262C36"
+                                TextColor="#D0D7E2"
+                                FontSize="12"
+                                Padding="10,0"
+                                HeightRequest="38"
+                                CornerRadius="10"
+                                Clicked="OnZamSecimiTemizleClicked" />
+                    </Grid>
+
+                    <!-- Sütun Başlığı -->
+                    <Grid ColumnDefinitions="Auto, *, Auto, 82" ColumnSpacing="8" Padding="8,0,8,0">
+                        <Label Grid.Column="1" Text="Dükkan" TextColor="#7C8798" FontSize="11" FontAttributes="Bold" />
+                        <Label Grid.Column="2" Text="Mevcut" TextColor="#7C8798" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="End" />
+                        <Label Grid.Column="3" Text="Yeni Fiyat" TextColor="#FFCC80" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+                    </Grid>
+
+                    <ScrollView MaximumHeightRequest="250">
+                        <VerticalStackLayout x:Name="ZamMusteriContainer" Spacing="6" />
+                    </ScrollView>
+
+                    <Label x:Name="LblZamSeciliOzet"
+                           Text="0 dükkan için yeni fiyat girildi"
+                           TextColor="#90CAF9"
+                           FontSize="12"
+                           FontAttributes="Bold"
+                           HorizontalTextAlignment="End" />
+
+                    <Grid ColumnDefinitions="*, *" ColumnSpacing="10" Margin="0,2,0,0">
+                        <Button Grid.Column="0"
+                                Text="İptal"
+                                BackgroundColor="#262C36"
+                                TextColor="#D0D7E2"
+                                FontSize="14"
+                                HeightRequest="46"
+                                Padding="10,0"
+                                CornerRadius="12"
+                                HorizontalOptions="Fill"
+                                Clicked="OnTopluZamIptalClicked" />
+                        <Button Grid.Column="1"
+                                Text="Zammı Uygula"
+                                BackgroundColor="#C87008"
+                                TextColor="#FFFFFF"
+                                FontSize="14"
+                                FontAttributes="Bold"
+                                HeightRequest="46"
+                                Padding="10,0"
+                                CornerRadius="12"
+                                HorizontalOptions="Fill"
+                                Clicked="OnTopluZamUygulaClicked" />
+                    </Grid>
+                    </VerticalStackLayout>
+
+                    <!-- ZAM GEÇMİŞİ VE GERİ ALMA PANELİ -->
+                    <VerticalStackLayout x:Name="ZamGecmisPanel" Spacing="8" IsVisible="False">
+                        <Label Text="Girilen tarihli zamları buradan görebilir, hatalı olanları geri alabilirsiniz (eski fiyat otomatik geri yüklenir)."
+                               TextColor="#8A94A6"
+                               FontSize="11.5" />
+                        <ScrollView MaximumHeightRequest="410">
+                            <VerticalStackLayout x:Name="ZamGecmisContainer" Spacing="6" />
+                        </ScrollView>
+                        <Button Text="Kapat"
+                                BackgroundColor="#262C36"
+                                TextColor="#D0D7E2"
+                                CornerRadius="12"
+                                Clicked="OnTopluZamIptalClicked" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+
+    </Grid>
+</ContentPage>

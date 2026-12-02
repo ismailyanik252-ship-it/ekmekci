@@ -1,0 +1,367 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="ekmekci.Views.TedarikciYonetimPage"
+             Title="Tedarikçi Yönetimi"
+             BackgroundColor="#0F1115">
+
+    <Grid RowDefinitions="Auto, *, Auto">
+
+        <!-- 1. ÜST BAR: ÖZET VE PASİF GÖSTER -->
+        <Border Grid.Row="0"
+                BackgroundColor="#191C22"
+                Stroke="#2A2F3A"
+                StrokeThickness="1"
+                Padding="14,12">
+            <VerticalStackLayout Spacing="8" MaximumWidthRequest="640" HorizontalOptions="Fill">
+                <Grid ColumnDefinitions="*, Auto">
+                    <Label Text="Ödenecek Toplam Tedarikçi Borcu"
+                           TextColor="#9AA3B2"
+                           FontSize="13"
+                           VerticalOptions="Center" />
+                    <Label x:Name="LblToplamOdenecek"
+                           Grid.Column="1"
+                           Text="0 ₺"
+                           TextColor="#F28B82"
+                           FontSize="17"
+                           FontAttributes="Bold"
+                           VerticalOptions="Center" />
+                </Grid>
+
+                <Border BackgroundColor="#222731"
+                        Stroke="#2A2F3A"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 10"
+                        Padding="10,0">
+                    <Entry x:Name="EntryTedarikciAra"
+                           Placeholder="Tedarikçi ara..."
+                           PlaceholderColor="#6B7485"
+                           TextColor="#F5F7FA"
+                           BackgroundColor="Transparent"
+                           FontSize="13.5"
+                           HeightRequest="38"
+                           TextChanged="OnTedarikciAraDegisti" />
+                </Border>
+
+                <Grid ColumnDefinitions="*, Auto">
+                    <Label x:Name="LblPasifTedarikciFiltre"
+                           Grid.Column="0"
+                           Text="Pasif Tedarikçileri Göster (0)"
+                           TextColor="#9AA3B2"
+                           FontSize="13"
+                           VerticalOptions="Center" />
+                    <Switch x:Name="SwPasifTedarikciGoster"
+                            Grid.Column="1"
+                            OnColor="#1976D2"
+                            ThumbColor="White"
+                            Toggled="OnPasifGosterToggled" />
+                </Grid>
+            </VerticalStackLayout>
+        </Border>
+
+        <!-- 2. TEDARİKÇİ LİSTESİ -->
+        <ScrollView Grid.Row="1" Padding="14">
+            <VerticalStackLayout x:Name="TedarikciListesiContainer"
+                                 Spacing="10"
+                                 MaximumWidthRequest="640"
+                                 HorizontalOptions="Fill" />
+        </ScrollView>
+
+        <!-- 3. ALT BUTONLAR: TARİHLİ ZAM & YENİ TEDARİKÇİ -->
+        <Border Grid.Row="2"
+                BackgroundColor="#191C22"
+                Stroke="#2A2F3A"
+                StrokeThickness="1"
+                Padding="14,12,14,18">
+            <Grid ColumnDefinitions="*, *" ColumnSpacing="10" MaximumWidthRequest="640" HorizontalOptions="Fill">
+                <Button Grid.Column="0"
+                        Text="Tarihli Zam"
+                        BackgroundColor="#C87008"
+                        TextColor="#FFFFFF"
+                        FontSize="14.5"
+                        FontAttributes="Bold"
+                        HeightRequest="48"
+                        Padding="10,0"
+                        CornerRadius="12"
+                        HorizontalOptions="Fill"
+                        LineBreakMode="TailTruncation"
+                        Clicked="OnTedZamAcClicked" />
+                <Button Grid.Column="1"
+                        Text="+ Yeni Tedarikçi"
+                        BackgroundColor="#1F5E3B"
+                        TextColor="#FFFFFF"
+                        FontSize="14.5"
+                        FontAttributes="Bold"
+                        HeightRequest="48"
+                        Padding="10,0"
+                        CornerRadius="12"
+                        HorizontalOptions="Fill"
+                        LineBreakMode="TailTruncation"
+                        Clicked="OnYeniTedarikciClicked" />
+            </Grid>
+        </Border>
+
+        <!-- 4. TEDARİKÇİ EKLEME / DÜZENLEME POPUP (SERVİS MÜŞTERİ MANTIĞI) -->
+        <Grid x:Name="PopupOverlay"
+              Grid.RowSpan="3"
+              BackgroundColor="#CC080A0E"
+              IsVisible="False"
+              Padding="16">
+            <Border BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 20"
+                    Padding="20"
+                    VerticalOptions="Center"
+                    MaximumWidthRequest="460"
+                    MaximumHeightRequest="640">
+                <ScrollView>
+                    <VerticalStackLayout Spacing="12">
+
+                        <Label x:Name="LblPopupBaslik"
+                               Text="Yeni Tedarikçi"
+                               TextColor="#F5F7FA"
+                               FontSize="18"
+                               FontAttributes="Bold" />
+
+                        <Border BackgroundColor="#222731"
+                                Stroke="#2E3542"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 12"
+                                Padding="8,2">
+                            <Entry x:Name="EntryTedarikciAd"
+                                   Placeholder="Tedarikçi Adı (örn: Simitçi Mehmet)"
+                                   PlaceholderColor="#6B7485"
+                                   TextColor="#F5F7FA"
+                                   BackgroundColor="Transparent" />
+                        </Border>
+
+                        <Label Text="Devreden Borcumuz (₺)"
+                               TextColor="#9AA3B2"
+                               FontSize="12"
+                               Margin="2,2,0,-6" />
+
+                        <Border BackgroundColor="#222731"
+                                Stroke="#2E3542"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 12"
+                                Padding="8,2">
+                            <Entry x:Name="EntryDevredenBorc"
+                                   Placeholder="Devreden Borç (₺) - Yoksa 0"
+                                   PlaceholderColor="#6B7485"
+                                   TextColor="#F5F7FA"
+                                   BackgroundColor="Transparent"
+                                   Keyboard="Numeric" />
+                        </Border>
+
+                        <Label Text="Getirdiği Ürünler (Aktif / İade / Alış Fiyatı)"
+                               TextColor="#90CAF9"
+                               FontSize="13.5"
+                               FontAttributes="Bold"
+                               Margin="0,4,0,0" />
+
+                        <VerticalStackLayout x:Name="UrunAtamaContainer" Spacing="8" />
+
+                        <Border x:Name="AktifDurumPanel"
+                                BackgroundColor="#222731"
+                                Stroke="#2E3542"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 12"
+                                Padding="12,8"
+                                IsVisible="False">
+                            <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10">
+                                <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                    <Label x:Name="LblTedarikciAktifDurum"
+                                           Text="Durum: Aktif"
+                                           TextColor="#81C784"
+                                           FontSize="13"
+                                           FontAttributes="Bold" />
+                                    <Label Text="Pasife alındığında gelen ürün tablosunda gizlenir, geçmiş borç ve kayıtlar korunur."
+                                           TextColor="#8A94A6"
+                                           FontSize="11" />
+                                </VerticalStackLayout>
+                                <Switch x:Name="SwTedarikciAktif"
+                                        Grid.Column="1"
+                                        IsToggled="True"
+                                        OnColor="#2E7D32"
+                                        ThumbColor="White"
+                                        VerticalOptions="Center"
+                                        Toggled="OnPopupAktifToggled" />
+                            </Grid>
+                        </Border>
+
+                        <Grid ColumnDefinitions="*, *" ColumnSpacing="10" Margin="0,6,0,0">
+                            <Button Grid.Column="0" Text="İptal" BackgroundColor="#262C36" TextColor="#D0D7E2" FontSize="14" HeightRequest="46" Padding="10,0" CornerRadius="12" HorizontalOptions="Fill" Clicked="OnPopupIptalClicked" />
+                            <Button Grid.Column="1" Text="Kaydet" BackgroundColor="#2E7D32" TextColor="#FFFFFF" FontSize="14" FontAttributes="Bold" HeightRequest="46" Padding="10,0" CornerRadius="12" HorizontalOptions="Fill" Clicked="OnPopupKaydetClicked" />
+                        </Grid>
+
+                        <VerticalStackLayout x:Name="PasifTedarikcilerPanel" Spacing="8" Margin="0,8,0,0" IsVisible="False">
+                            <BoxView HeightRequest="1" Color="#2A2F3A" />
+                            <Label x:Name="LblPasifTedarikcilerBaslik" Text="Pasif Tedarikçiler (0)" TextColor="#FFCC80" FontSize="14" FontAttributes="Bold" />
+                            <Label Text="Daha önce pasife alınan tedarikçiler — aynı isimle tekrar eklemek yerine buradan aktif edebilirsiniz." TextColor="#8A94A6" FontSize="11" />
+                            <VerticalStackLayout x:Name="PasifTedarikcilerContainer" Spacing="6" />
+                        </VerticalStackLayout>
+
+                    </VerticalStackLayout>
+                </ScrollView>
+            </Border>
+        </Grid>
+
+        <!-- 5. TEDARİKÇİ TARİHLİ ZAM (YENİ ALIŞ FİYATI) POPUP -->
+        <Grid x:Name="TedZamPopupOverlay"
+              Grid.RowSpan="3"
+              BackgroundColor="#CC080A0E"
+              IsVisible="False"
+              Padding="16">
+            <Border BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 20"
+                    Padding="18"
+                    VerticalOptions="Center"
+                    MaximumWidthRequest="480"
+                    MaximumHeightRequest="660">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Gelen Ürün — Tarihli Zam"
+                           TextColor="#F5F7FA"
+                           FontSize="18"
+                           FontAttributes="Bold" />
+
+                    <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
+                        <Button x:Name="BtnTedZamTabYeni"
+                                Grid.Column="0"
+                                Text="Yeni Zam Gir"
+                                BackgroundColor="#C87008"
+                                TextColor="#FFFFFF"
+                                FontSize="12.5"
+                                FontAttributes="Bold"
+                                HeightRequest="36"
+                                CornerRadius="10"
+                                Clicked="OnTedZamTabYeniClicked" />
+                        <Button x:Name="BtnTedZamTabGecmis"
+                                Grid.Column="1"
+                                Text="Zam Geçmişi"
+                                BackgroundColor="#222731"
+                                TextColor="#9AA3B2"
+                                FontSize="12.5"
+                                FontAttributes="Bold"
+                                HeightRequest="36"
+                                CornerRadius="10"
+                                Clicked="OnTedZamTabGecmisClicked" />
+                    </Grid>
+
+                    <VerticalStackLayout x:Name="TedZamYeniPanel" Spacing="10">
+                    <Label Text="Seçilen günden önceki alış fiyatları değişmez; o gün ve sonrasında sadece yeni fiyat yazdığınız ürünler zamlanır."
+                           TextColor="#8A94A6"
+                           FontSize="11.5" />
+
+                    <!-- Başlangıç Tarihi -->
+                    <Border BackgroundColor="#222731"
+                            Stroke="#2E3542"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 12"
+                            Padding="12,6">
+                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10">
+                            <Label Grid.Column="0"
+                                   Text="Zam Başlangıç Tarihi"
+                                   TextColor="#FFCC80"
+                                   FontSize="13"
+                                   FontAttributes="Bold"
+                                   VerticalOptions="Center" />
+                            <DatePicker x:Name="PickerTedZamTarih"
+                                        Grid.Column="1"
+                                        Format="dd.MM.yyyy"
+                                        TextColor="#F5F7FA"
+                                        BackgroundColor="Transparent"
+                                        DateSelected="OnTedZamTarihDegisti" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Tedarikçi Seçimi + Temizle -->
+                    <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
+                        <Border Grid.Column="0"
+                                BackgroundColor="#222731"
+                                Stroke="#2E3542"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 12"
+                                Padding="8,0">
+                            <Picker x:Name="PickerTedZamTedarikci"
+                                    Title="Tedarikçi Seçin"
+                                    TextColor="#F5F7FA"
+                                    TitleColor="#9AA3B2"
+                                    BackgroundColor="Transparent"
+                                    SelectedIndexChanged="OnTedZamTedarikciDegisti" />
+                        </Border>
+                        <Button Grid.Column="1"
+                                Text="Temizle"
+                                BackgroundColor="#262C36"
+                                TextColor="#D0D7E2"
+                                FontSize="12"
+                                Padding="12,0"
+                                HeightRequest="40"
+                                CornerRadius="10"
+                                Clicked="OnTedZamTemizleClicked" />
+                    </Grid>
+
+                    <!-- Sütun Başlığı -->
+                    <Grid ColumnDefinitions="*, Auto, 86" ColumnSpacing="8" Padding="8,0,8,0">
+                        <Label Grid.Column="0" Text="Ürün" TextColor="#7C8798" FontSize="11" FontAttributes="Bold" />
+                        <Label Grid.Column="1" Text="Mevcut" TextColor="#7C8798" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="End" />
+                        <Label Grid.Column="2" Text="Yeni Fiyat" TextColor="#FFCC80" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+                    </Grid>
+
+                    <ScrollView MaximumHeightRequest="260">
+                        <VerticalStackLayout x:Name="TedZamUrunContainer" Spacing="6" />
+                    </ScrollView>
+
+                    <Label x:Name="LblTedZamOzet"
+                           Text="0 ürün için yeni fiyat girildi"
+                           TextColor="#90CAF9"
+                           FontSize="12"
+                           FontAttributes="Bold"
+                           HorizontalTextAlignment="End" />
+
+                    <Grid ColumnDefinitions="*, *" ColumnSpacing="10" Margin="0,2,0,0">
+                        <Button Grid.Column="0"
+                                Text="İptal"
+                                BackgroundColor="#262C36"
+                                TextColor="#D0D7E2"
+                                FontSize="14"
+                                HeightRequest="46"
+                                Padding="10,0"
+                                CornerRadius="12"
+                                HorizontalOptions="Fill"
+                                Clicked="OnTedZamIptalClicked" />
+                        <Button Grid.Column="1"
+                                Text="Zammı Uygula"
+                                BackgroundColor="#C87008"
+                                TextColor="#FFFFFF"
+                                FontSize="14"
+                                FontAttributes="Bold"
+                                HeightRequest="46"
+                                Padding="10,0"
+                                CornerRadius="12"
+                                HorizontalOptions="Fill"
+                                Clicked="OnTedZamUygulaClicked" />
+                    </Grid>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout x:Name="TedZamGecmisPanel" Spacing="8" IsVisible="False">
+                        <Label Text="Girilen tarihli tedarikçi zamlarını buradan görebilir, hatalı olanları geri alabilirsiniz."
+                               TextColor="#8A94A6"
+                               FontSize="11.5" />
+                        <ScrollView MaximumHeightRequest="390">
+                            <VerticalStackLayout x:Name="TedZamGecmisContainer" Spacing="6" />
+                        </ScrollView>
+                        <Button Text="Kapat"
+                                BackgroundColor="#262C36"
+                                TextColor="#D0D7E2"
+                                CornerRadius="12"
+                                Clicked="OnTedZamIptalClicked" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+
+    </Grid>
+</ContentPage>

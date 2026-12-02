@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="ekmekci.Views.AyarlarPage"
+             Title="Ayarlar ve Yedekleme"
+             BackgroundColor="#0F1115">
+
+    <ScrollView Padding="18">
+        <VerticalStackLayout Spacing="14" MaximumWidthRequest="540" HorizontalOptions="Fill">
+
+            <!-- 1. VERİTABANI DURUMU (SADECE PATRON) -->
+            <Border x:Name="KartDbDurumu"
+                    BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="18">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Veritabanı Durumu"
+                           TextColor="#90CAF9"
+                           FontSize="16"
+                           FontAttributes="Bold" />
+
+                    <Grid ColumnDefinitions="*, *" RowDefinitions="Auto, Auto, Auto" ColumnSpacing="10" RowSpacing="10">
+                        <Border Grid.Row="0" Grid.Column="0" BackgroundColor="#222731" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="12">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="Dosya Boyutu" TextColor="#9AA3B2" FontSize="11.5" />
+                                <Label x:Name="LblDbBoyut" Text="—" TextColor="#F5F7FA" FontSize="15" FontAttributes="Bold" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <Border Grid.Row="0" Grid.Column="1" BackgroundColor="#222731" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="12">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="Servis Dükkan / Ürün" TextColor="#9AA3B2" FontSize="11.5" />
+                                <Label x:Name="LblMusteriUrun" Text="—" TextColor="#81C784" FontSize="15" FontAttributes="Bold" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <Border Grid.Row="1" Grid.Column="0" BackgroundColor="#222731" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="12">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="Servis Satış / Tahsilat" TextColor="#9AA3B2" FontSize="11.5" />
+                                <Label x:Name="LblSatisKaydi" Text="—" TextColor="#4FC3F7" FontSize="15" FontAttributes="Bold" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <Border Grid.Row="1" Grid.Column="1" BackgroundColor="#222731" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="12">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="Tedarikçi / Kasa Ürün" TextColor="#9AA3B2" FontSize="11.5" />
+                                <Label x:Name="LblTedarikciUrun" Text="—" TextColor="#FFCC80" FontSize="15" FontAttributes="Bold" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <Border Grid.Row="2" Grid.Column="0" BackgroundColor="#222731" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="12">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="Gelen Ürün Kayıtları" TextColor="#9AA3B2" FontSize="11.5" />
+                                <Label x:Name="LblGelenKaydi" Text="—" TextColor="#CE93D8" FontSize="15" FontAttributes="Bold" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <Border Grid.Row="2" Grid.Column="1" BackgroundColor="#222731" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="12">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="Kasa &amp; Gider İşlemleri" TextColor="#9AA3B2" FontSize="11.5" />
+                                <Label x:Name="LblTahsilatKaydi" Text="—" TextColor="#A5D6A7" FontSize="15" FontAttributes="Bold" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </Grid>
+
+                    <Label x:Name="LblDbYolu"
+                           Text=""
+                           TextColor="#6B7485"
+                           FontSize="11"
+                           LineBreakMode="CharacterWrap" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- 2. YEDEKLEME VE GERİ YÜKLEME (SADECE PATRON) -->
+            <Border x:Name="KartYedekleme"
+                    BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="18">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Yedekleme ve Geri Yükleme"
+                           TextColor="#81C784"
+                           FontSize="16"
+                           FontAttributes="Bold" />
+
+                    <Label Text="Tüm müşteriler, fiyatlar, günlük satışlar ve tahsilatlar tek bir sıkıştırılmış ZIP dosyasına kaydedilir. WhatsApp, Google Drive veya e-posta ile güvenle saklayabilirsiniz."
+                           TextColor="#9AA3B2"
+                           FontSize="12.5" />
+
+                    <Button x:Name="BtnYedekAl"
+                            Text="ZIP Yedek Al ve Paylaş"
+                            BackgroundColor="#2E7D32"
+                            TextColor="#FFFFFF"
+                            FontSize="15"
+                            FontAttributes="Bold"
+                            HeightRequest="50"
+                            CornerRadius="12"
+                            Clicked="OnYedekAlClicked" />
+
+                    <Button x:Name="BtnGeriYukle"
+                            Text="Yedekten Geri Yükle (.zip / .db)"
+                            BackgroundColor="#1976D2"
+                            TextColor="#FFFFFF"
+                            FontSize="15"
+                            FontAttributes="Bold"
+                            HeightRequest="50"
+                            CornerRadius="12"
+                            Clicked="OnGeriYukleClicked" />
+
+                    <Label x:Name="LblSonIslemDurumu"
+                           Text=""
+                           TextColor="#A5D6A7"
+                           FontSize="12"
+                           IsVisible="False" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- 3. BULUT EŞİTLEME VE OTURUM -->
+            <Border BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="18">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Bulut Eşitleme ve Oturum"
+                           TextColor="#90CAF9"
+                           FontSize="16"
+                           FontAttributes="Bold" />
+
+                    <Label x:Name="LblOturumBilgi"
+                           Text="Oturum: —"
+                           TextColor="#FFCC80"
+                           FontSize="13.5"
+                           FontAttributes="Bold" />
+
+                    <Label Text="Bulut bağlantısı (Supabase) otomatik olarak yapılandırılmıştır. İnternete bağlandığınızda verileriniz arka planda eşitlenir."
+                           TextColor="#8A94A6"
+                           FontSize="12" />
+
+                    <Button x:Name="BtnSimdiEsitle"
+                            Text="Bulut ile Şimdi Eşitle"
+                            BackgroundColor="#2E7D32"
+                            TextColor="#FFFFFF"
+                            FontSize="14.5"
+                            FontAttributes="Bold"
+                            HeightRequest="46"
+                            CornerRadius="12"
+                            Clicked="OnSimdiEsitleClicked" />
+
+                    <Label x:Name="LblBulutDurum"
+                           Text=""
+                           TextColor="#A5D6A7"
+                           FontSize="12"
+                           IsVisible="False" />
+
+                    <Button Text="Oturumu Kapat / Fırın Değiştir"
+                            BackgroundColor="#3D1C22"
+                            TextColor="#F28B82"
+                            FontSize="14"
+                            FontAttributes="Bold"
+                            HeightRequest="44"
+                            CornerRadius="12"
+                            Clicked="OnOturumKapatClicked" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- 4. UYGULAMA SÜRÜMÜ VE GÜNCELLEME (HERKES) -->
+            <Border BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="18">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Uygulama Sürümü ve Güncelleme"
+                           TextColor="#90CAF9"
+                           FontSize="16"
+                           FontAttributes="Bold" />
+
+                    <Label x:Name="LblMevcutSurum"
+                           Text="Mevcut sürüm: v1.1 (Build 2)"
+                           TextColor="#F5F7FA"
+                           FontSize="13.5"
+                           FontAttributes="Bold" />
+
+                    <Label Text="Yeni bir sürüm yayınlandığında uygulama açılışta otomatik haber verir; buradan istediğiniz an elle de kontrol edebilirsiniz."
+                           TextColor="#8A94A6"
+                           FontSize="12" />
+
+                    <Button x:Name="BtnGuncellemeKontrol"
+                            Text="Güncellemeleri Denetle"
+                            BackgroundColor="#1976D2"
+                            TextColor="#FFFFFF"
+                            FontSize="14.5"
+                            FontAttributes="Bold"
+                            HeightRequest="46"
+                            CornerRadius="12"
+                            Clicked="OnGuncellemeKontrolClicked" />
+
+                    <Label x:Name="LblSurumDurum"
+                           Text=""
+                           TextColor="#A5D6A7"
+                           FontSize="12"
+                           IsVisible="False" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- 5. VERİTABANI BAKIMI (SADECE PATRON) -->
+            <Border x:Name="KartBakim"
+                    BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="18">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Veritabanı Bakımı"
+                           TextColor="#FFCC80"
+                           FontSize="16"
+                           FontAttributes="Bold" />
+
+                    <Label Text="Zamanla oluşan boş alanları temizler, veritabanını sıkıştırır (VACUUM) ve sorguları hızlandırır. Mevcut verileriniz silinmez."
+                           TextColor="#9AA3B2"
+                           FontSize="12.5" />
+
+                    <Button x:Name="BtnSikistir"
+                            Text="Veritabanını Sıkıştır (VACUUM)"
+                            BackgroundColor="#262D3B"
+                            TextColor="#F5F7FA"
+                            FontSize="15"
+                            FontAttributes="Bold"
+                            HeightRequest="50"
+                            CornerRadius="12"
+                            Clicked="OnSikistirClicked" />
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

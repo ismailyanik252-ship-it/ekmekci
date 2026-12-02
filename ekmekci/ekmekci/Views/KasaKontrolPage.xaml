@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="ekmekci.Views.KasaKontrolPage"
+             Title="Kasa Kontrol"
+             BackgroundColor="#0F1115">
+
+    <Grid RowDefinitions="Auto, Auto, Auto, *">
+
+        <!-- 1. SEKME BUTONLARI (5 KASA RAPORU) -->
+        <Border Grid.Row="0"
+                BackgroundColor="#191C22"
+                Stroke="#2A2F3A"
+                StrokeThickness="1"
+                Padding="8,10">
+            <Grid ColumnDefinitions="*, *, *, *, *" ColumnSpacing="5">
+                <Button x:Name="BtnTabGunBazli"
+                        Grid.Column="0"
+                        Text="Gün Bazlı"
+                        BackgroundColor="#1976D2"
+                        TextColor="#FFFFFF"
+                        FontSize="11.5"
+                        FontAttributes="Bold"
+                        CornerRadius="11"
+                        HeightRequest="42"
+                        Padding="2,0"
+                        Clicked="OnTabGunBazliClicked" />
+
+                <Button x:Name="BtnTabDevir"
+                        Grid.Column="1"
+                        Text="Kasa Devri"
+                        BackgroundColor="#222731"
+                        TextColor="#9AA3B2"
+                        FontSize="11.5"
+                        FontAttributes="Bold"
+                        CornerRadius="11"
+                        HeightRequest="42"
+                        Padding="2,0"
+                        Clicked="OnTabDevirClicked" />
+
+                <Button x:Name="BtnTabGider"
+                        Grid.Column="2"
+                        Text="Giderler"
+                        BackgroundColor="#222731"
+                        TextColor="#9AA3B2"
+                        FontSize="11.5"
+                        FontAttributes="Bold"
+                        CornerRadius="11"
+                        HeightRequest="42"
+                        Padding="2,0"
+                        Clicked="OnTabGiderClicked" />
+
+                <Button x:Name="BtnTabTedarikci"
+                        Grid.Column="3"
+                        Text="Gelen Ürün"
+                        BackgroundColor="#222731"
+                        TextColor="#9AA3B2"
+                        FontSize="11.5"
+                        FontAttributes="Bold"
+                        CornerRadius="11"
+                        HeightRequest="42"
+                        Padding="2,0"
+                        Clicked="OnTabTedarikciClicked" />
+
+                <Button x:Name="BtnTabCalisan"
+                        Grid.Column="4"
+                        Text="Çalışanlar"
+                        BackgroundColor="#222731"
+                        TextColor="#9AA3B2"
+                        FontSize="11.5"
+                        FontAttributes="Bold"
+                        CornerRadius="11"
+                        HeightRequest="42"
+                        Padding="2,0"
+                        Clicked="OnTabCalisanClicked" />
+            </Grid>
+        </Border>
+
+        <!-- 2. GÜN / AY NAVİGASYONU VE FİLTRE SEÇİCİ -->
+        <Border Grid.Row="1"
+                BackgroundColor="#14171D"
+                Stroke="#2A2F3A"
+                StrokeThickness="1"
+                Padding="12,10">
+            <VerticalStackLayout Spacing="8">
+                <!-- Gün Navigasyonu (Sadece Gün Bazlı sekmesinde görünür) -->
+                <Grid x:Name="GunNavigasyonBar" ColumnDefinitions="Auto, *, Auto" ColumnSpacing="8">
+                    <Button Grid.Column="0"
+                            Text="◀"
+                            BackgroundColor="#222731"
+                            TextColor="#F5F7FA"
+                            WidthRequest="44"
+                            HeightRequest="40"
+                            CornerRadius="12"
+                            Clicked="OnOncekiGunClicked" />
+                    <Border Grid.Column="1"
+                            BackgroundColor="#222731"
+                            Stroke="#2A2F3A"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 12"
+                            Padding="8,0">
+                        <DatePicker x:Name="GunTarihSecici"
+                                    Format="dd MMMM yyyy, dddd"
+                                    TextColor="#F5F7FA"
+                                    BackgroundColor="Transparent"
+                                    HorizontalOptions="Fill"
+                                    DateSelected="OnGunTarihDegisti" />
+                    </Border>
+                    <Button Grid.Column="2"
+                            Text="▶"
+                            BackgroundColor="#222731"
+                            TextColor="#F5F7FA"
+                            WidthRequest="44"
+                            HeightRequest="40"
+                            CornerRadius="12"
+                            Clicked="OnSonrakiGunClicked" />
+                </Grid>
+
+                <!-- Ay Navigasyonu (Diğer 4 sekmede görünür) -->
+                <Grid x:Name="AyNavigasyonBar" ColumnDefinitions="Auto, *, Auto" ColumnSpacing="8" IsVisible="False">
+                    <Button Grid.Column="0"
+                            Text="◀"
+                            BackgroundColor="#222731"
+                            TextColor="#F5F7FA"
+                            WidthRequest="44"
+                            HeightRequest="40"
+                            CornerRadius="12"
+                            Clicked="OnOncekiAyClicked" />
+                    <Border Grid.Column="1"
+                            BackgroundColor="#222731"
+                            Stroke="#2A2F3A"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 12"
+                            HeightRequest="40">
+                        <Label x:Name="LblSeciliAy"
+                               Text="Aralık 2026"
+                               TextColor="#F5F7FA"
+                               FontSize="15"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center"
+                               VerticalTextAlignment="Center" />
+                    </Border>
+                    <Button Grid.Column="2"
+                            Text="▶"
+                            BackgroundColor="#222731"
+                            TextColor="#F5F7FA"
+                            WidthRequest="44"
+                            HeightRequest="40"
+                            CornerRadius="12"
+                            Clicked="OnSonrakiAyClicked" />
+                </Grid>
+
+                <!-- Giderler, Gelen Ürün ve Çalışanlar sekmesinde görünür -->
+                <Grid x:Name="PickerFiltreWrapper" ColumnDefinitions="*, Auto" ColumnSpacing="8" IsVisible="False">
+                    <Border Grid.Column="0"
+                            BackgroundColor="#222731"
+                            Stroke="#2A2F3A"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 12"
+                            Padding="8,0">
+                        <Picker x:Name="PickerFiltre"
+                                Title="Seçin"
+                                TextColor="#F5F7FA"
+                                TitleColor="#9AA3B2"
+                                BackgroundColor="Transparent"
+                                SelectedIndexChanged="OnFiltreDegisti" />
+                    </Border>
+                    <Button x:Name="BtnTedEkstrePaylas"
+                            Grid.Column="1"
+                            Text="Ekstre"
+                            BackgroundColor="#1F5E3B"
+                            TextColor="#FFFFFF"
+                            FontSize="12.5"
+                            FontAttributes="Bold"
+                            Padding="14,0"
+                            CornerRadius="12"
+                            IsVisible="False"
+                            Clicked="OnTedEkstrePaylasClicked" />
+                </Grid>
+            </VerticalStackLayout>
+        </Border>
+
+        <!-- 3. ÖZET KARTLARI -->
+        <ScrollView Grid.Row="2" Orientation="Horizontal" Padding="12,10" BackgroundColor="#0F1115">
+            <HorizontalStackLayout x:Name="OzetKartContainer" Spacing="8" />
+        </ScrollView>
+
+        <!-- 4. DİNAMİK KASA RAPOR TABLOSU -->
+        <ScrollView Grid.Row="3" Orientation="Both" Padding="12,0,12,14">
+            <Border BackgroundColor="#232833"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 14"
+                    Padding="1"
+                    VerticalOptions="Start"
+                    HorizontalOptions="Start">
+                <Grid x:Name="RaporGrid"
+                      RowSpacing="1"
+                      ColumnSpacing="1"
+                      BackgroundColor="#232833"
+                      VerticalOptions="Start"
+                      HorizontalOptions="Start" />
+            </Border>
+        </ScrollView>
+
+    </Grid>
+</ContentPage>

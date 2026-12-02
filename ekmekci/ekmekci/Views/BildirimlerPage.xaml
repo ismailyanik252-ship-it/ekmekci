@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="ekmekci.Views.BildirimlerPage"
+             Title="Değişiklik Bildirimleri"
+             BackgroundColor="#0F1115">
+
+    <Grid RowDefinitions="Auto, *">
+
+        <!-- ÜST BAR -->
+        <Border Grid.Row="0"
+                BackgroundColor="#191C22"
+                Stroke="#2A2F3A"
+                StrokeThickness="1"
+                Padding="14,10">
+            <Grid ColumnDefinitions="*, Auto, Auto" ColumnSpacing="8" MaximumWidthRequest="640" HorizontalOptions="Fill">
+                <Label x:Name="LblBildirimBaslik"
+                       Grid.Column="0"
+                       Text="Geçmiş Gün Değişiklikleri"
+                       TextColor="#F5F7FA"
+                       FontSize="14.5"
+                       FontAttributes="Bold"
+                       VerticalOptions="Center" />
+
+                <Button Grid.Column="1"
+                        Text="Eşitle"
+                        BackgroundColor="#1976D2"
+                        TextColor="#FFFFFF"
+                        FontSize="12"
+                        FontAttributes="Bold"
+                        HeightRequest="36"
+                        Padding="12,0"
+                        CornerRadius="10"
+                        Clicked="OnEsitleClicked" />
+
+                <Button Grid.Column="2"
+                        Text="Tümünü Oku"
+                        BackgroundColor="#2E7D32"
+                        TextColor="#FFFFFF"
+                        FontSize="12"
+                        FontAttributes="Bold"
+                        HeightRequest="36"
+                        Padding="12,0"
+                        CornerRadius="10"
+                        Clicked="OnTumunuOkuClicked" />
+            </Grid>
+        </Border>
+
+        <!-- BİLDİRİM LİSTESİ -->
+        <ScrollView Grid.Row="1" Padding="14">
+            <VerticalStackLayout x:Name="BildirimListesiContainer"
+                                 Spacing="10"
+                                 MaximumWidthRequest="640"
+                                 HorizontalOptions="Fill" />
+        </ScrollView>
+
+    </Grid>
+</ContentPage>

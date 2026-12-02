@@ -1,0 +1,30 @@
+# Build & derleme çıktıları
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+
+# Dağıtım paketleri (GitHub Releases'a yüklenir, git geçmişine girmez)
+Ekmekci.apk
+Ekmekci_Windows/
+Ekmekci_Windows.zip
+*.apk
+*.aab
+*.msix
+*.zip
+
+# Yerel veritabanları, yedekler ve imzalama anahtarları
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.keystore
+*.jks
+*.pfx
+
+# Sistem / IDE dosyaları
+Thumbs.db
+Desktop.ini
+.DS_Store

@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="ekmekci.Views.KasaUrunYonetimPage"
+             Title="Kasa Ürünleri"
+             BackgroundColor="#0F1115">
+
+    <Grid RowDefinitions="Auto, *, Auto">
+
+        <!-- 1. ÜST BAR: ÇEŞİT FİLTRESİ, EKLEME, SİLME VE PASİF GÖSTER -->
+        <Border Grid.Row="0"
+                BackgroundColor="#191C22"
+                Stroke="#2A2F3A"
+                StrokeThickness="1"
+                Padding="14,12">
+            <VerticalStackLayout Spacing="10" MaximumWidthRequest="640" HorizontalOptions="Fill">
+                <Grid ColumnDefinitions="*, Auto, Auto" ColumnSpacing="8">
+                    <Border Grid.Column="0"
+                            BackgroundColor="#222731"
+                            Stroke="#2A2F3A"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 12"
+                            Padding="8,0">
+                        <Picker x:Name="PickerCesitFiltre"
+                                Title="Çeşit Filtrele"
+                                TextColor="#F5F7FA"
+                                TitleColor="#9AA3B2"
+                                BackgroundColor="Transparent"
+                                SelectedIndexChanged="OnCesitFiltreDegisti" />
+                    </Border>
+
+                    <Button Grid.Column="1"
+                            Text="+ Çeşit"
+                            BackgroundColor="#262D3B"
+                            TextColor="#F5F7FA"
+                            FontAttributes="Bold"
+                            CornerRadius="12"
+                            Clicked="OnCesitEkleClicked" />
+
+                    <Button Grid.Column="2"
+                            Text="Sil"
+                            BackgroundColor="#3D1C22"
+                            TextColor="#F28B82"
+                            FontAttributes="Bold"
+                            CornerRadius="12"
+                            Clicked="OnCesitSilClicked" />
+                </Grid>
+
+                <Grid ColumnDefinitions="*, Auto">
+                    <Label x:Name="LblPasifUrunFiltre"
+                           Grid.Column="0"
+                           Text="Pasif Ürünleri Göster (0)"
+                           TextColor="#9AA3B2"
+                           FontSize="13"
+                           VerticalOptions="Center" />
+                    <Switch x:Name="SwPasifUrunGoster"
+                            Grid.Column="1"
+                            OnColor="#1976D2"
+                            ThumbColor="White"
+                            Toggled="OnPasifGosterToggled" />
+                </Grid>
+            </VerticalStackLayout>
+        </Border>
+
+        <!-- 2. ÜRÜN LİSTESİ -->
+        <ScrollView Grid.Row="1" Padding="14">
+            <VerticalStackLayout x:Name="UrunListesiContainer"
+                                 Spacing="10"
+                                 MaximumWidthRequest="640"
+                                 HorizontalOptions="Fill" />
+        </ScrollView>
+
+        <!-- 3. ALT BUTON: YENİ KASA ÜRÜNÜ EKLE -->
+        <Border Grid.Row="2"
+                BackgroundColor="#191C22"
+                Stroke="#2A2F3A"
+                StrokeThickness="1"
+                Padding="14,12,14,18">
+            <Grid MaximumWidthRequest="640" HorizontalOptions="Fill">
+                <Button Text="+ Yeni Gelen Ürün Ekle"
+                        BackgroundColor="#1F5E3B"
+                        TextColor="#FFFFFF"
+                        FontSize="15"
+                        FontAttributes="Bold"
+                        HeightRequest="48"
+                        Padding="12,0"
+                        CornerRadius="12"
+                        HorizontalOptions="Fill"
+                        Clicked="OnYeniUrunClicked" />
+            </Grid>
+        </Border>
+
+        <!-- 4. ÜRÜN EKLEME / DÜZENLEME POPUP -->
+        <Grid x:Name="PopupOverlay"
+              Grid.RowSpan="3"
+              BackgroundColor="#CC080A0E"
+              IsVisible="False"
+              Padding="20">
+            <Border BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 20"
+                    Padding="20"
+                    VerticalOptions="Center"
+                    MaximumWidthRequest="440"
+                    MaximumHeightRequest="600">
+                <ScrollView>
+                    <VerticalStackLayout Spacing="12">
+
+                        <Label x:Name="LblPopupBaslik"
+                               Text="Yeni Gelen Ürün"
+                               TextColor="#F5F7FA"
+                               FontSize="18"
+                               FontAttributes="Bold" />
+
+                        <Border BackgroundColor="#222731"
+                                Stroke="#2E3542"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 12"
+                                Padding="8,2">
+                            <Entry x:Name="EntryUrunAd"
+                                   Placeholder="Ürün Adı (örn: Açma, Poğaça, Simit)"
+                                   PlaceholderColor="#6B7485"
+                                   TextColor="#F5F7FA"
+                                   BackgroundColor="Transparent" />
+                        </Border>
+
+                        <Border BackgroundColor="#222731"
+                                Stroke="#2E3542"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 12"
+                                Padding="8,0">
+                            <Picker x:Name="PickerUrunCesidi"
+                                    Title="Ürün Çeşidi Seçin (Opsiyonel)"
+                                    TextColor="#F5F7FA"
+                                    TitleColor="#9AA3B2"
+                                    BackgroundColor="Transparent" />
+                        </Border>
+
+                        <Border x:Name="AktifDurumPanel"
+                                BackgroundColor="#222731"
+                                Stroke="#2E3542"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 12"
+                                Padding="12,8"
+                                IsVisible="False">
+                            <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10">
+                                <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                    <Label x:Name="LblUrunAktifDurum"
+                                           Text="Durum: Aktif"
+                                           TextColor="#81C784"
+                                           FontSize="13"
+                                           FontAttributes="Bold" />
+                                    <Label Text="Pasife alındığında tabloda gizlenir, geçmiş kayıtlar korunur."
+                                           TextColor="#8A94A6"
+                                           FontSize="11" />
+                                </VerticalStackLayout>
+                                <Switch x:Name="SwUrunAktif"
+                                        Grid.Column="1"
+                                        IsToggled="True"
+                                        OnColor="#2E7D32"
+                                        ThumbColor="White"
+                                        VerticalOptions="Center"
+                                        Toggled="OnPopupAktifToggled" />
+                            </Grid>
+                        </Border>
+
+                        <Grid ColumnDefinitions="*, *" ColumnSpacing="10" Margin="0,6,0,0">
+                            <Button Grid.Column="0" Text="İptal" BackgroundColor="#262C36" TextColor="#D0D7E2" FontSize="14" HeightRequest="46" Padding="10,0" CornerRadius="12" HorizontalOptions="Fill" Clicked="OnPopupIptalClicked" />
+                            <Button Grid.Column="1" Text="Kaydet" BackgroundColor="#2E7D32" TextColor="#FFFFFF" FontSize="14" FontAttributes="Bold" HeightRequest="46" Padding="10,0" CornerRadius="12" HorizontalOptions="Fill" Clicked="OnPopupKaydetClicked" />
+                        </Grid>
+
+                        <VerticalStackLayout x:Name="PasifUrunlerPanel" Spacing="8" Margin="0,8,0,0" IsVisible="False">
+                            <BoxView HeightRequest="1" Color="#2A2F3A" />
+                            <Label x:Name="LblPasifUrunlerBaslik" Text="Pasif Ürünler (0)" TextColor="#FFCC80" FontSize="14" FontAttributes="Bold" />
+                            <Label Text="Daha önce pasife alınan ürünler — aynı isimle tekrar açmak yerine buradan aktif edebilirsiniz." TextColor="#8A94A6" FontSize="11" />
+                            <VerticalStackLayout x:Name="PasifUrunlerContainer" Spacing="6" />
+                        </VerticalStackLayout>
+
+                    </VerticalStackLayout>
+                </ScrollView>
+            </Border>
+        </Grid>
+
+    </Grid>
+</ContentPage>
