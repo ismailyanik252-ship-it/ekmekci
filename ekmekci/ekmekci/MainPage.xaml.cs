@@ -87,7 +87,7 @@ public partial class MainPage : ContentPage
             : bilgi.Notlar;
 
         if (GuncellemeService.Instance.OtomatikUyariGosterilmeliMi(bilgi))
-            await GuncellemeService.Instance.GuncellemeDiyaloguGosterAsync(this, bilgi);
+            await GuncellemeService.Instance.GuncellemeDiyaloguGosterAsync(this, bilgi, d => MainThread.BeginInvokeOnMainThread(() => LblGuncellemeNot.Text = d));
     }
 
     private async void OnGuncellemeClicked(object? sender, EventArgs e)
@@ -95,7 +95,7 @@ public partial class MainPage : ContentPage
         await UiAnimasyon.TiklamaEfektiAsync(sender);
         var bilgi = GuncellemeService.Instance.SonBilgi ?? await GuncellemeService.Instance.KontrolEtAsync(sadeceOturumdaBirKez: false);
         if (bilgi.YeniSurumVar)
-            await GuncellemeService.Instance.GuncellemeDiyaloguGosterAsync(this, bilgi);
+            await GuncellemeService.Instance.GuncellemeDiyaloguGosterAsync(this, bilgi, d => MainThread.BeginInvokeOnMainThread(() => LblGuncellemeNot.Text = d));
     }
 
     private async Task BildirimRozetiniGuncelleAsync()

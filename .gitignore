@@ -23,6 +23,7 @@ Ekmekci_Windows.zip
 *.keystore
 *.jks
 *.pfx
+ekmekci_signing.*
 
 # Sistem / IDE dosyaları
 Thumbs.db

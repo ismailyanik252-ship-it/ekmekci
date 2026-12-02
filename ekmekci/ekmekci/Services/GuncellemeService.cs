@@ -1,5 +1,8 @@
+using System.Diagnostics;
+using System.IO.Compression;
 using System.Net.Http.Headers;
 using System.Reflection;
+using System.Text;
 using System.Text.Json.Nodes;
 
 namespace ekmekci.Services;
@@ -12,6 +15,7 @@ public sealed class GuncellemeBilgi
     public int YeniSurumKodu { get; init; }
     public string YeniSurumAdi { get; init; } = "1.0";
     public string IndirmeUrl { get; init; } = string.Empty;
+    public string YamaUrl { get; init; } = string.Empty;
     public string Notlar { get; init; } = string.Empty;
     public bool ZorunluMu { get; init; }
     public string? HataMesaji { get; init; }
@@ -22,11 +26,18 @@ public sealed class GuncellemeService
     private static GuncellemeService? _instance;
     public static GuncellemeService Instance => _instance ??= new GuncellemeService();
 
-    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(8) };
+    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(10) };
+    private readonly HttpClient _downloadHttp = new() { Timeout = TimeSpan.FromMinutes(2) };
     private bool _otomatikKontrolYapildi;
     private bool _uyariGosterildi;
+    private volatile bool _yamaCalisiyor;
 
     public GuncellemeBilgi? SonBilgi { get; private set; }
+
+    public GuncellemeService()
+    {
+        _downloadHttp.DefaultRequestHeaders.UserAgent.ParseAdd("EkmekciUpdater/1.0");
+    }
 
     public static string PlatformKodu
     {
@@ -60,11 +71,11 @@ public sealed class GuncellemeService
             try
             {
                 string v = AppInfo.Current.VersionString;
-                return string.IsNullOrWhiteSpace(v) ? "1.1" : v;
+                return string.IsNullOrWhiteSpace(v) ? "1.3" : v;
             }
             catch
             {
-                return "1.1";
+                return "1.3";
             }
         }
     }
@@ -83,7 +94,7 @@ public sealed class GuncellemeService
                     return kod;
             }
             catch { }
-            return 2;
+            return 4;
         }
     }
 
@@ -144,6 +155,7 @@ public sealed class GuncellemeService
             int uzakKod = obj["surum_kodu"]?.GetValue<int>() ?? yerelKod;
             string uzakAd = obj["surum_adi"]?.GetValue<string>() ?? yerelAd;
             string indirmeUrl = obj["indirme_url"]?.GetValue<string>()?.Trim() ?? string.Empty;
+            string yamaUrl = obj["yama_url"]?.GetValue<string>()?.Trim() ?? string.Empty;
             string notlar = obj["notlar"]?.GetValue<string>()?.Trim() ?? string.Empty;
             bool zorunlu = obj["zorunlu_mu"]?.GetValue<bool>() ?? false;
 
@@ -155,6 +167,7 @@ public sealed class GuncellemeService
                 YeniSurumKodu = uzakKod,
                 YeniSurumAdi = uzakAd,
                 IndirmeUrl = indirmeUrl,
+                YamaUrl = yamaUrl,
                 Notlar = notlar,
                 ZorunluMu = zorunlu
             };
@@ -180,23 +193,42 @@ public sealed class GuncellemeService
         return true;
     }
 
-    public async Task GuncellemeDiyaloguGosterAsync(Page sayfa, GuncellemeBilgi bilgi)
+    private static bool GecerliHttpLinkiMi(string? link, out Uri? uri)
+    {
+        uri = null;
+        return !string.IsNullOrWhiteSpace(link)
+               && Uri.TryCreate(link, UriKind.Absolute, out uri)
+               && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+    }
+
+    public async Task GuncellemeDiyaloguGosterAsync(Page sayfa, GuncellemeBilgi bilgi, Action<string>? durumBildir = null)
     {
         string notMetni = string.IsNullOrWhiteSpace(bilgi.Notlar)
             ? ""
             : $"\n\nYenilikler:\n{bilgi.Notlar}";
 
-        bool linkVar = Uri.TryCreate(bilgi.IndirmeUrl, UriKind.Absolute, out var uri)
-                       && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+#if WINDOWS
+        if (GecerliHttpLinkiMi(bilgi.YamaUrl, out var yamaUri) && yamaUri != null)
+        {
+            string mesaj = $"Mevcut sürüm: v{bilgi.MevcutSurumAdi} (Build {bilgi.MevcutSurumKodu})\nYeni sürüm: v{bilgi.YeniSurumAdi} (Build {bilgi.YeniSurumKodu}){notMetni}\n\nSadece değişen dosyalar (~2 MB) otomatik indirilip uygulanacak ve uygulama birkaç saniye içinde yeniden açılacaktır. Verileriniz silinmez.";
+            bool onayla = bilgi.ZorunluMu
+                ? await sayfa.DisplayAlertAsync("Zorunlu Hızlı Güncelleme", mesaj, "Şimdi Güncelle", "Kapat")
+                : await sayfa.DisplayAlertAsync("Yeni Güncelleme Mevcut", mesaj, "Hızlı Güncelle (~2 MB)", "Sonra");
 
-        if (linkVar)
+            if (onayla)
+                await WindowsHizliYamaUygulaAsync(sayfa, bilgi, yamaUri, durumBildir);
+            return;
+        }
+#endif
+
+        if (GecerliHttpLinkiMi(bilgi.IndirmeUrl, out var uri) && uri != null)
         {
             string mesaj = $"Mevcut sürüm: v{bilgi.MevcutSurumAdi} (Build {bilgi.MevcutSurumKodu})\nYeni sürüm: v{bilgi.YeniSurumAdi} (Build {bilgi.YeniSurumKodu}){notMetni}\n\nVerileriniz ve oturumunuz silinmeden doğrudan güncelleyebilirsiniz.";
             bool indir = bilgi.ZorunluMu
                 ? await sayfa.DisplayAlertAsync("Zorunlu Güncelleme", mesaj, "Şimdi İndir", "Kapat")
                 : await sayfa.DisplayAlertAsync("Yeni Güncelleme Mevcut", mesaj, "Şimdi İndir", "Sonra");
 
-            if (indir && uri != null)
+            if (indir)
                 await Launcher.Default.OpenAsync(uri);
         }
         else
@@ -206,4 +238,100 @@ public sealed class GuncellemeService
             await sayfa.DisplayAlertAsync("Yeni Güncelleme Mevcut", mesaj, "Tamam");
         }
     }
+
+#if WINDOWS
+    private async Task WindowsHizliYamaUygulaAsync(Page sayfa, GuncellemeBilgi bilgi, Uri yamaUri, Action<string>? durumBildir)
+    {
+        if (_yamaCalisiyor) return;
+        _yamaCalisiyor = true;
+
+        try
+        {
+            durumBildir?.Invoke("Yama paketi indiriliyor (~2 MB)...");
+
+            string tempRoot = Path.Combine(Path.GetTempPath(), $"ekmekci_yama_{Guid.NewGuid():N}");
+            string zipYolu = Path.Combine(tempRoot, "yama.zip");
+            string icerikKlasoru = Path.Combine(tempRoot, "icerik");
+            Directory.CreateDirectory(icerikKlasoru);
+
+            byte[] zipBytes = await _downloadHttp.GetByteArrayAsync(yamaUri);
+            await File.WriteAllBytesAsync(zipYolu, zipBytes);
+
+            durumBildir?.Invoke("Yama doğrulanıyor ve hazırlanıyor...");
+            ZipFile.ExtractToDirectory(zipYolu, icerikKlasoru, overwriteFiles: true);
+
+            if (!File.Exists(Path.Combine(icerikKlasoru, "ekmekci.dll")))
+                throw new InvalidOperationException("İndirilen yama paketinde ekmekci.dll bulunamadı.");
+
+            string uygulamaKlasoru = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            string? exeYolu = Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(exeYolu) || !File.Exists(exeYolu))
+                exeYolu = Path.Combine(uygulamaKlasoru, "ekmekci.exe");
+
+            int mevcutPid = Environment.ProcessId;
+            string scriptYolu = Path.Combine(Path.GetTempPath(), $"ekmekci_apply_{Guid.NewGuid():N}.ps1");
+
+            static string PsEscape(string s) => s.Replace("'", "''");
+
+            string psIcerik = $@"
+$ErrorActionPreference = 'SilentlyContinue'
+$pidToWait = {mevcutPid}
+$src = '{PsEscape(icerikKlasoru)}'
+$dst = '{PsEscape(uygulamaKlasoru)}'
+$exe = '{PsEscape(exeYolu)}'
+$tmp = '{PsEscape(tempRoot)}'
+
+for ($i = 0; $i -lt 40; $i++) {{
+    if (-not (Get-Process -Id $pidToWait -ErrorAction SilentlyContinue)) {{ break }}
+    Start-Sleep -Milliseconds 300
+}}
+Start-Sleep -Milliseconds 400
+
+Copy-Item -Path (Join-Path $src '*') -Destination $dst -Recurse -Force
+Start-Process -FilePath $exe -WorkingDirectory $dst
+Start-Sleep -Milliseconds 500
+Remove-Item -Path $tmp -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item -Path $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue
+";
+            await File.WriteAllTextAsync(scriptYolu, psIcerik, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+
+            durumBildir?.Invoke("Güncelleme uygulanıyor, uygulama yeniden açılacak...");
+
+            var psi = new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = $"-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File \"{scriptYolu}\"",
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            Process.Start(psi);
+
+            Application.Current?.Quit();
+            await Task.Delay(350);
+            Environment.Exit(0);
+        }
+        catch (Exception ex)
+        {
+            durumBildir?.Invoke($"Hızlı yama başarısız: {ex.Message}");
+            if (GecerliHttpLinkiMi(bilgi.IndirmeUrl, out var fallbackUri) && fallbackUri != null)
+            {
+                bool tarayici = await sayfa.DisplayAlertAsync(
+                    "Otomatik Yama Başarısız",
+                    $"Hızlı yama uygulanamadı:\n{ex.Message}\n\nTarayıcıdan indirmek ister misiniz?",
+                    "Tarayıcıda Aç",
+                    "İptal");
+                if (tarayici)
+                    await Launcher.Default.OpenAsync(fallbackUri);
+            }
+            else
+            {
+                await sayfa.DisplayAlertAsync("Güncelleme Hatası", $"Hızlı yama uygulanamadı:\n{ex.Message}", "Tamam");
+            }
+        }
+        finally
+        {
+            _yamaCalisiyor = false;
+        }
+    }
+#endif
 }

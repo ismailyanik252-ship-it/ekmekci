@@ -262,7 +262,7 @@ public partial class AyarlarPage : ContentPage
                 LblSurumDurum.Text = $"Yeni sürüm mevcut: v{bilgi.YeniSurumAdi} (Build {bilgi.YeniSurumKodu})";
                 LblSurumDurum.TextColor = Color.FromArgb("#FFCC80");
                 LblSurumDurum.IsVisible = true;
-                await GuncellemeService.Instance.GuncellemeDiyaloguGosterAsync(this, bilgi);
+                await GuncellemeService.Instance.GuncellemeDiyaloguGosterAsync(this, bilgi, d => MainThread.BeginInvokeOnMainThread(() => LblSurumDurum.Text = d));
             }
             else
             {

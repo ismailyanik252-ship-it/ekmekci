@@ -637,10 +637,12 @@ create table if not exists public.uygulama_surum (
     surum_kodu integer not null default 1,
     surum_adi text not null default '1.0',
     indirme_url text not null default '',
+    yama_url text not null default '',
     notlar text not null default '',
     zorunlu_mu boolean not null default false,
     guncellenme_tarihi timestamptz not null default now()
 );
+alter table public.uygulama_surum add column if not exists yama_url text not null default '';
 
 alter table public.uygulama_surum enable row level security;
 drop policy if exists "uygulama_surum_herkese_okuma" on public.uygulama_surum;
