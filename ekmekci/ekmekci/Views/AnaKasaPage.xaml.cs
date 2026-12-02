@@ -9,7 +9,7 @@ namespace ekmekci.Views;
 [QueryProperty(nameof(BaslangicSekme), "sekme")]
 public partial class AnaKasaPage : ContentPage
 {
-    private enum KasaSekme { GunlukKasa, GelenUrun, Calisanlar, Giderler }
+    private enum KasaSekme { GunlukKasa, GelenUrun, Calisanlar, Giderler, Veresiye }
     private enum GelenGirisTipi { Gelen, Iade, Odeme }
 
     private KasaSekme _aktifSekme = KasaSekme.GunlukKasa;
@@ -23,6 +23,7 @@ public partial class AnaKasaPage : ContentPage
                 "gelen" => KasaSekme.GelenUrun,
                 "calisan" => KasaSekme.Calisanlar,
                 "gider" => KasaSekme.Giderler,
+                "veresiye" => KasaSekme.Veresiye,
                 _ => KasaSekme.GunlukKasa
             };
         }
@@ -41,6 +42,9 @@ public partial class AnaKasaPage : ContentPage
     private List<CalisanOdeme> _gunlukCalOdemeler = new();
     private List<GiderKategorisi> _giderKategorileri = new();
     private List<GiderKaydi> _gunlukGiderler = new();
+    private List<VeresiyeKisi> _tumVeresiyeKisiler = new();
+    private List<VeresiyeHareket> _gunlukVeresiyeHareketler = new();
+    private List<VeresiyeHareket> _tumVeresiyeTariheKadar = new();
 
     // Tedarikçi hızlı ayar popup durumu
     private Tedarikci? _ayarTedarikci;
@@ -66,6 +70,12 @@ public partial class AnaKasaPage : ContentPage
     private GiderKaydi? _duzenlenenGider;
     private bool _giderGeciciMi;
     private string _giderOdemeTipi = "Nakit";
+
+    // Veresiye popup durumu
+    private VeresiyeKisi? _duzenlenenVeresiyeKisi;
+    private VeresiyeKisi? _hareketVeresiyeKisi;
+    private VeresiyeHareket? _duzenlenenVeresiyeHareket;
+    private string _veresiyeHareketTur = "Borç";
 
     // Tezgah geliri otomatik kaydetme durumu
     private bool _tezgahYukleniyor;
@@ -119,6 +129,7 @@ public partial class AnaKasaPage : ContentPage
     private async void OnSekmeGelenClicked(object? sender, EventArgs e) => await SekmeyiAyarlaAsync(KasaSekme.GelenUrun);
     private async void OnSekmeCalisanClicked(object? sender, EventArgs e) => await SekmeyiAyarlaAsync(KasaSekme.Calisanlar);
     private async void OnSekmeGiderClicked(object? sender, EventArgs e) => await SekmeyiAyarlaAsync(KasaSekme.Giderler);
+    private async void OnSekmeVeresiyeClicked(object? sender, EventArgs e) => await SekmeyiAyarlaAsync(KasaSekme.Veresiye);
 
     private async Task SekmeyiAyarlaAsync(KasaSekme sekme)
     {
@@ -129,11 +140,13 @@ public partial class AnaKasaPage : ContentPage
         SekmeButonRengi(BtnSekmeGelen, sekme == KasaSekme.GelenUrun);
         SekmeButonRengi(BtnSekmeCalisan, sekme == KasaSekme.Calisanlar);
         SekmeButonRengi(BtnSekmeGider, sekme == KasaSekme.Giderler);
+        SekmeButonRengi(BtnSekmeVeresiye, sekme == KasaSekme.Veresiye);
 
         PanelGunlukKasa.IsVisible = sekme == KasaSekme.GunlukKasa;
         PanelGelenUrun.IsVisible = sekme == KasaSekme.GelenUrun;
         PanelCalisanlar.IsVisible = sekme == KasaSekme.Calisanlar;
         PanelGiderler.IsVisible = sekme == KasaSekme.Giderler;
+        PanelVeresiye.IsVisible = sekme == KasaSekme.Veresiye;
 
         await TumunuYukleVeCizAsync();
     }
@@ -169,6 +182,10 @@ public partial class AnaKasaPage : ContentPage
             var giderKatlar = await DatabaseService.Instance.GiderKategorileriniGetirAsync(sadeceAktif: true);
             var gunlukGiderler = await DatabaseService.Instance.GunlukGiderleriGetirAsync(tarih);
 
+            var veresiyeKisiler = await DatabaseService.Instance.VeresiyeKisileriniGetirAsync(sadeceAktif: false);
+            var gunlukVeresiyeHareketler = await DatabaseService.Instance.GunlukVeresiyeHareketleriGetirAsync(tarih);
+            var tumVeresiyeTariheKadar = await DatabaseService.Instance.TumVeresiyeHareketleriTariheKadarGetirAsync(tarih);
+
             if (versiyon != _yuklemeVersiyonu) return;
 
             _aktifTedarikciler = tedarikciler;
@@ -181,12 +198,16 @@ public partial class AnaKasaPage : ContentPage
             _gunlukCalOdemeler = gunlukCalOdemeler;
             _giderKategorileri = giderKatlar;
             _gunlukGiderler = gunlukGiderler;
+            _tumVeresiyeKisiler = veresiyeKisiler;
+            _gunlukVeresiyeHareketler = gunlukVeresiyeHareketler;
+            _tumVeresiyeTariheKadar = tumVeresiyeTariheKadar;
 
             GunlukKasaOzetiniCiz(kasaGelir, servisTahsilatlar);
             GelenUrunTablosunuCiz(tarih, tumGelenTariheKadar, tumTedOdemeTariheKadar);
             CalisanlariCiz();
             GiderKategoriFiltreYenile();
             GiderleriCiz();
+            VeresiyeleriCiz();
         }
         catch (Exception ex)
         {
@@ -1796,6 +1817,449 @@ public partial class AnaKasaPage : ContentPage
         }
 
         GiderPopupOverlay.IsVisible = false;
+        await TumunuYukleVeCizAsync();
+    }
+
+    // =========================================================================
+    // SEKME 5: VERESİYE DEFTERİ (GELİR/GİDERE EKLENMEZ)
+    // =========================================================================
+    private void VeresiyeleriCiz()
+    {
+        VeresiyeKisilerContainer.Children.Clear();
+
+        int pasifSayisi = _tumVeresiyeKisiler.Count(x => !x.AktifMi);
+        LblPasifVeresiyeFiltre.Text = $"Pasif Kişileri Göster ({pasifSayisi})";
+
+        var borcEkByKisi = _tumVeresiyeTariheKadar
+            .Where(h => h.Tur != "Ödeme")
+            .GroupBy(h => h.VeresiyeKisiId)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Tutar));
+        var odemeByKisi = _tumVeresiyeTariheKadar
+            .Where(h => h.Tur == "Ödeme")
+            .GroupBy(h => h.VeresiyeKisiId)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Tutar));
+
+        decimal genelToplamAlacak = 0;
+        foreach (var k in _tumVeresiyeKisiler.Where(x => x.AktifMi))
+        {
+            decimal b = k.OncekiBorc
+                        + (borcEkByKisi.TryGetValue(k.Id, out var be) ? be : 0)
+                        - (odemeByKisi.TryGetValue(k.Id, out var od) ? od : 0);
+            if (b > 0) genelToplamAlacak += b;
+        }
+        decimal bugunBorc = _gunlukVeresiyeHareketler.Where(h => h.Tur != "Ödeme").Sum(h => h.Tutar);
+        decimal bugunOdeme = _gunlukVeresiyeHareketler.Where(h => h.Tur == "Ödeme").Sum(h => h.Tutar);
+        LblVeresiyeGunOzet.Text = $"Toplam Alacak: {genelToplamAlacak:N0} ₺  •  Bugün: +{bugunBorc:N0} ₺ / -{bugunOdeme:N0} ₺";
+
+        bool pasifGoster = SwPasifVeresiyeGoster.IsToggled;
+        string arama = EntryVeresiyeAra?.Text?.Trim() ?? "";
+        var liste = _tumVeresiyeKisiler
+            .Where(k => pasifGoster || k.AktifMi)
+            .Where(k => string.IsNullOrWhiteSpace(arama) || k.Ad.Contains(arama, StringComparison.CurrentCultureIgnoreCase))
+            .ToList();
+
+        if (liste.Count == 0)
+        {
+            VeresiyeKisilerContainer.Children.Add(new Border
+            {
+                BackgroundColor = Color.FromArgb("#191C22"),
+                Stroke = Color.FromArgb("#2A2F3A"),
+                StrokeThickness = 1,
+                StrokeShape = new RoundRectangle { CornerRadius = 14 },
+                Padding = new Thickness(16, 20),
+                Content = new Label
+                {
+                    Text = string.IsNullOrWhiteSpace(arama)
+                        ? "Henüz veresiye kişisi yok. Sağ üstteki '+ Kişi Ekle' butonuyla ad ve önceki borç girerek başlayın."
+                        : $"'{arama}' ile eşleşen veresiye kişisi bulunamadı.",
+                    TextColor = Color.FromArgb("#8A94A6"),
+                    FontSize = 13,
+                    HorizontalTextAlignment = TextAlignment.Center
+                }
+            });
+            return;
+        }
+
+        foreach (var kisi in liste)
+        {
+            decimal kalanBorc = kisi.OncekiBorc
+                                + (borcEkByKisi.TryGetValue(kisi.Id, out var be) ? be : 0)
+                                - (odemeByKisi.TryGetValue(kisi.Id, out var od) ? od : 0);
+            var gunHareketleri = _gunlukVeresiyeHareketler.Where(h => h.VeresiyeKisiId == kisi.Id).ToList();
+
+            var kart = new Border
+            {
+                BackgroundColor = kisi.AktifMi ? Color.FromArgb("#191C22") : Color.FromArgb("#15171C"),
+                Stroke = kisi.AktifMi ? Color.FromArgb("#2A2F3A") : Color.FromArgb("#3D2529"),
+                StrokeThickness = 1,
+                StrokeShape = new RoundRectangle { CornerRadius = 16 },
+                Padding = new Thickness(14, 12)
+            };
+
+            var stack = new VerticalStackLayout { Spacing = 8 };
+
+            var ust = new Grid
+            {
+                ColumnDefinitions =
+                {
+                    new ColumnDefinition { Width = GridLength.Star },
+                    new ColumnDefinition { Width = GridLength.Auto }
+                },
+                ColumnSpacing = 10
+            };
+
+            var adStack = new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center };
+            var adSatir = new HorizontalStackLayout { Spacing = 6 };
+            adSatir.Children.Add(new Label
+            {
+                Text = kisi.Ad,
+                TextColor = kisi.AktifMi ? Color.FromArgb("#F5F7FA") : Color.FromArgb("#8A94A6"),
+                FontSize = 15.5,
+                FontAttributes = FontAttributes.Bold,
+                VerticalOptions = LayoutOptions.Center
+            });
+            if (!kisi.AktifMi)
+            {
+                adSatir.Children.Add(new Border
+                {
+                    BackgroundColor = Color.FromArgb("#3D1C22"),
+                    StrokeThickness = 0,
+                    StrokeShape = new RoundRectangle { CornerRadius = 6 },
+                    Padding = new Thickness(6, 2),
+                    VerticalOptions = LayoutOptions.Center,
+                    Content = new Label { Text = "PASİF", TextColor = Color.FromArgb("#F28B82"), FontSize = 9.5, FontAttributes = FontAttributes.Bold }
+                });
+            }
+            adStack.Children.Add(adSatir);
+
+            string altBilgi = $"Kalan Borç: {kalanBorc:N0} ₺" + (kisi.OncekiBorc > 0 ? $"  (Devir: {kisi.OncekiBorc:N0} ₺)" : "");
+            adStack.Children.Add(new Label
+            {
+                Text = altBilgi,
+                TextColor = kalanBorc > 0 ? Color.FromArgb("#F28B82") : Color.FromArgb("#81C784"),
+                FontSize = 13,
+                FontAttributes = FontAttributes.Bold
+            });
+            if (!string.IsNullOrWhiteSpace(kisi.Not))
+            {
+                adStack.Children.Add(new Label
+                {
+                    Text = kisi.Not,
+                    TextColor = Color.FromArgb("#8A94A6"),
+                    FontSize = 11.5
+                });
+            }
+
+            var tapAd = new TapGestureRecognizer();
+            tapAd.Tapped += (s, e) => VeresiyeKisiDuzenlePopupAc(kisi);
+            adStack.GestureRecognizers.Add(tapAd);
+
+            var butonlar = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
+            var btnBorc = new Button
+            {
+                Text = "+ Borç",
+                BackgroundColor = Color.FromArgb("#C87008"),
+                TextColor = Colors.White,
+                FontSize = 12,
+                FontAttributes = FontAttributes.Bold,
+                HeightRequest = 36,
+                MinimumHeightRequest = 36,
+                Padding = new Thickness(10, 0),
+                CornerRadius = 9
+            };
+            btnBorc.Clicked += (s, e) => VeresiyeHareketPopupAc(kisi, "Borç", null);
+
+            var btnOdeme = new Button
+            {
+                Text = "- Ödeme",
+                BackgroundColor = Color.FromArgb("#2E7D32"),
+                TextColor = Colors.White,
+                FontSize = 12,
+                FontAttributes = FontAttributes.Bold,
+                HeightRequest = 36,
+                MinimumHeightRequest = 36,
+                Padding = new Thickness(10, 0),
+                CornerRadius = 9
+            };
+            btnOdeme.Clicked += (s, e) => VeresiyeHareketPopupAc(kisi, "Ödeme", null);
+
+            butonlar.Children.Add(btnBorc);
+            butonlar.Children.Add(btnOdeme);
+
+            ust.Add(adStack, 0, 0);
+            ust.Add(butonlar, 1, 0);
+            stack.Add(ust);
+
+            foreach (var h in gunHareketleri)
+            {
+                bool odemeMi = h.Tur == "Ödeme";
+                var satir = new Border
+                {
+                    BackgroundColor = odemeMi ? Color.FromArgb("#152B1E") : Color.FromArgb("#2A2116"),
+                    StrokeThickness = 0,
+                    StrokeShape = new RoundRectangle { CornerRadius = 10 },
+                    Padding = new Thickness(10, 6)
+                };
+                var g = new Grid
+                {
+                    ColumnDefinitions =
+                    {
+                        new ColumnDefinition { Width = GridLength.Star },
+                        new ColumnDefinition { Width = GridLength.Auto },
+                        new ColumnDefinition { Width = GridLength.Auto }
+                    },
+                    ColumnSpacing = 8
+                };
+
+                string acik = string.IsNullOrWhiteSpace(h.Not)
+                    ? (odemeMi ? "Ödeme Alındı" : "Veresiye Eklendi")
+                    : $"{(odemeMi ? "Ödeme" : "Veresiye")} • {h.Not}";
+                g.Add(new Label
+                {
+                    Text = acik,
+                    TextColor = odemeMi ? Color.FromArgb("#A5D6A7") : Color.FromArgb("#FFCC80"),
+                    FontSize = 12.5,
+                    VerticalOptions = LayoutOptions.Center
+                }, 0, 0);
+                g.Add(new Label
+                {
+                    Text = $"{(odemeMi ? "-" : "+")}{h.Tutar:N0} ₺",
+                    TextColor = odemeMi ? Color.FromArgb("#81C784") : Color.FromArgb("#FFCC80"),
+                    FontSize = 13,
+                    FontAttributes = FontAttributes.Bold,
+                    VerticalOptions = LayoutOptions.Center
+                }, 1, 0);
+
+                var btnSil = new Button
+                {
+                    Text = "✕",
+                    BackgroundColor = Color.FromArgb("#3D1C22"),
+                    TextColor = Color.FromArgb("#F28B82"),
+                    FontSize = 11,
+                    WidthRequest = 28,
+                    HeightRequest = 26,
+                    MinimumWidthRequest = 28,
+                    MinimumHeightRequest = 26,
+                    Padding = 0,
+                    CornerRadius = 7
+                };
+                btnSil.Clicked += async (s, e) =>
+                {
+                    await DatabaseService.Instance.VeresiyeHareketSilAsync(h.Id);
+                    await TumunuYukleVeCizAsync();
+                };
+                g.Add(btnSil, 2, 0);
+
+                var tapH = new TapGestureRecognizer();
+                tapH.Tapped += (s, e) => VeresiyeHareketPopupAc(kisi, h.Tur, h);
+                satir.GestureRecognizers.Add(tapH);
+                satir.Content = g;
+                stack.Add(satir);
+            }
+
+            kart.Content = stack;
+            VeresiyeKisilerContainer.Children.Add(kart);
+        }
+    }
+
+    private void OnVeresiyeAraDegisti(object? sender, TextChangedEventArgs e)
+        => VeresiyeleriCiz();
+
+    private void OnPasifVeresiyeToggled(object? sender, ToggledEventArgs e)
+        => VeresiyeleriCiz();
+
+    private void OnYeniVeresiyeKisiClicked(object? sender, EventArgs e)
+    {
+        _duzenlenenVeresiyeKisi = null;
+        LblVeresiyeKisiBaslik.Text = "Yeni Veresiye Kişisi";
+        EntryVeresiyeKisiAd.Text = "";
+        EntryVeresiyeOncekiBorc.Text = "0";
+        EntryVeresiyeKisiNot.Text = "";
+        VeresiyeKisiAktifPanel.IsVisible = false;
+        PasifVeresiyelerPanel.IsVisible = true;
+        PasifVeresiyeleriCiz();
+        VeresiyeKisiPopupOverlay.IsVisible = true;
+        EntryVeresiyeKisiAd.Focus();
+    }
+
+    private void VeresiyeKisiDuzenlePopupAc(VeresiyeKisi kisi)
+    {
+        _duzenlenenVeresiyeKisi = kisi;
+        LblVeresiyeKisiBaslik.Text = "Veresiye Kişisini Düzenle";
+        EntryVeresiyeKisiAd.Text = kisi.Ad;
+        EntryVeresiyeOncekiBorc.Text = kisi.OncekiBorc.ToString("0.##", CultureInfo.InvariantCulture);
+        EntryVeresiyeKisiNot.Text = kisi.Not;
+        SwVeresiyeKisiAktif.IsToggled = kisi.AktifMi;
+        LblVeresiyeKisiAktif.Text = kisi.AktifMi ? "Durum: Aktif" : "Durum: Pasif";
+        LblVeresiyeKisiAktif.TextColor = kisi.AktifMi ? Color.FromArgb("#81C784") : Color.FromArgb("#F28B82");
+        VeresiyeKisiAktifPanel.IsVisible = true;
+        PasifVeresiyelerPanel.IsVisible = false;
+        VeresiyeKisiPopupOverlay.IsVisible = true;
+    }
+
+    private void OnVeresiyeKisiAktifToggled(object? sender, ToggledEventArgs e)
+    {
+        LblVeresiyeKisiAktif.Text = e.Value ? "Durum: Aktif" : "Durum: Pasif";
+        LblVeresiyeKisiAktif.TextColor = e.Value ? Color.FromArgb("#81C784") : Color.FromArgb("#F28B82");
+    }
+
+    private void PasifVeresiyeleriCiz()
+    {
+        PasifVeresiyelerContainer.Children.Clear();
+        var pasifler = _tumVeresiyeKisiler.Where(k => !k.AktifMi).OrderBy(k => k.Ad).ToList();
+        LblPasifVeresiyelerBaslik.Text = $"Pasif Veresiye Kişileri ({pasifler.Count})";
+
+        if (pasifler.Count == 0)
+        {
+            PasifVeresiyelerContainer.Children.Add(new Label { Text = "Pasif kayıt yok.", TextColor = Color.FromArgb("#6B7485"), FontSize = 12 });
+            return;
+        }
+
+        foreach (var k in pasifler)
+        {
+            var g = new Grid { ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Star }, new ColumnDefinition { Width = GridLength.Auto } } };
+            g.Add(new Label { Text = k.Ad, TextColor = Color.FromArgb("#F5F7FA"), FontSize = 13, VerticalOptions = LayoutOptions.Center }, 0, 0);
+            var btn = new Button { Text = "Aktif Et", BackgroundColor = Color.FromArgb("#2E7D32"), TextColor = Colors.White, FontSize = 12, HeightRequest = 32, MinimumHeightRequest = 32, Padding = new Thickness(10, 0), CornerRadius = 8 };
+            btn.Clicked += async (s, e) =>
+            {
+                await DatabaseService.Instance.VeresiyeKisiAktiflikAyarlaAsync(k.Id, true);
+                await TumunuYukleVeCizAsync();
+                PasifVeresiyeleriCiz();
+            };
+            g.Add(btn, 1, 0);
+            PasifVeresiyelerContainer.Children.Add(new Border { BackgroundColor = Color.FromArgb("#222731"), StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = 10 }, Padding = new Thickness(10, 6), Content = g });
+        }
+    }
+
+    private void OnVeresiyeKisiIptalClicked(object? sender, EventArgs e) => VeresiyeKisiPopupOverlay.IsVisible = false;
+
+    private async void OnVeresiyeKisiKaydetClicked(object? sender, EventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(EntryVeresiyeKisiAd.Text))
+        {
+            await DisplayAlertAsync("Eksik Bilgi", "Lütfen veresiye adını / kişi adını girin.", "Tamam");
+            return;
+        }
+
+        string ad = EntryVeresiyeKisiAd.Text.Trim();
+        decimal.TryParse(EntryVeresiyeOncekiBorc.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal oncekiBorc);
+        string not = EntryVeresiyeKisiNot.Text?.Trim() ?? "";
+        int haricId = _duzenlenenVeresiyeKisi?.Id ?? 0;
+
+        var ayni = await DatabaseService.Instance.VeresiyeKisiAdlaGetirAsync(ad, haricId);
+        if (ayni != null)
+        {
+            if (ayni.AktifMi)
+            {
+                await DisplayAlertAsync("Aynı İsimde Kayıt Var", $"'{ayni.Ad}' adında aktif bir veresiye kaydı zaten mevcut.", "Tamam");
+                return;
+            }
+
+            if (_duzenlenenVeresiyeKisi == null)
+            {
+                bool aktifEt = await DisplayAlertAsync("Pasif Kayıt Bulundu", $"'{ayni.Ad}' adında pasif bir kayıt var. Tekrar aktif edilsin mi?", "Tekrar Aktif Et", "İptal");
+                if (!aktifEt) return;
+                ayni.Ad = ad;
+                ayni.OncekiBorc = oncekiBorc;
+                ayni.Not = not;
+                ayni.AktifMi = true;
+                await DatabaseService.Instance.VeresiyeKisiKaydetAsync(ayni);
+                VeresiyeKisiPopupOverlay.IsVisible = false;
+                await TumunuYukleVeCizAsync();
+                return;
+            }
+
+            await DisplayAlertAsync("Aynı İsimde Pasif Kayıt Var", $"'{ayni.Ad}' adında pasif bir kayıt zaten var.", "Tamam");
+            return;
+        }
+
+        if (_duzenlenenVeresiyeKisi == null)
+        {
+            await DatabaseService.Instance.VeresiyeKisiKaydetAsync(new VeresiyeKisi
+            {
+                Ad = ad,
+                OncekiBorc = oncekiBorc,
+                Not = not,
+                AktifMi = true
+            });
+        }
+        else
+        {
+            _duzenlenenVeresiyeKisi.Ad = ad;
+            _duzenlenenVeresiyeKisi.OncekiBorc = oncekiBorc;
+            _duzenlenenVeresiyeKisi.Not = not;
+            _duzenlenenVeresiyeKisi.AktifMi = SwVeresiyeKisiAktif.IsToggled;
+            await DatabaseService.Instance.VeresiyeKisiKaydetAsync(_duzenlenenVeresiyeKisi);
+        }
+
+        VeresiyeKisiPopupOverlay.IsVisible = false;
+        await TumunuYukleVeCizAsync();
+    }
+
+    private void VeresiyeHareketPopupAc(VeresiyeKisi kisi, string tur, VeresiyeHareket? duzenlenecek)
+    {
+        _hareketVeresiyeKisi = kisi;
+        _duzenlenenVeresiyeHareket = duzenlenecek;
+        _veresiyeHareketTur = duzenlenecek?.Tur ?? tur;
+
+        string tarihEtiket = duzenlenecek != null && DateTime.TryParseExact(duzenlenecek.Tarih, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt)
+            ? dt.ToString("dd MMM yyyy", TrKultur)
+            : (TarihSecici.Date ?? DateTime.Today).ToString("dd MMM yyyy", TrKultur);
+
+        LblVeresiyeHareketBaslik.Text = duzenlenecek == null
+            ? $"{kisi.Ad} — {tarihEtiket}"
+            : $"{kisi.Ad} — İşlemi Düzenle ({tarihEtiket})";
+        EntryVeresiyeTutar.Text = duzenlenecek != null ? duzenlenecek.Tutar.ToString("0.##", CultureInfo.InvariantCulture) : "";
+        EntryVeresiyeNot.Text = duzenlenecek?.Not ?? "";
+        VeresiyeTurButonlariniGuncelle();
+        VeresiyeHareketPopupOverlay.IsVisible = true;
+        EntryVeresiyeTutar.Focus();
+    }
+
+    private void OnVerTurBorcClicked(object? sender, EventArgs e) { _veresiyeHareketTur = "Borç"; VeresiyeTurButonlariniGuncelle(); }
+    private void OnVerTurOdemeClicked(object? sender, EventArgs e) { _veresiyeHareketTur = "Ödeme"; VeresiyeTurButonlariniGuncelle(); }
+
+    private void VeresiyeTurButonlariniGuncelle()
+    {
+        bool borcMu = _veresiyeHareketTur != "Ödeme";
+        BtnVerTurBorc.BackgroundColor = borcMu ? Color.FromArgb("#C87008") : Color.FromArgb("#222731");
+        BtnVerTurBorc.TextColor = borcMu ? Colors.White : Color.FromArgb("#9AA3B2");
+        BtnVerTurOdeme.BackgroundColor = !borcMu ? Color.FromArgb("#2E7D32") : Color.FromArgb("#222731");
+        BtnVerTurOdeme.TextColor = !borcMu ? Colors.White : Color.FromArgb("#9AA3B2");
+    }
+
+    private void OnVeresiyeHareketIptalClicked(object? sender, EventArgs e) => VeresiyeHareketPopupOverlay.IsVisible = false;
+
+    private async void OnVeresiyeHareketKaydetClicked(object? sender, EventArgs e)
+    {
+        if (_hareketVeresiyeKisi == null) return;
+        if (!decimal.TryParse(EntryVeresiyeTutar.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal tutar) || tutar <= 0)
+        {
+            await DisplayAlertAsync("Geçersiz Tutar", "Lütfen 0'dan büyük bir TL tutarı girin.", "Tamam");
+            return;
+        }
+
+        if (_duzenlenenVeresiyeHareket != null)
+        {
+            _duzenlenenVeresiyeHareket.Tur = _veresiyeHareketTur;
+            _duzenlenenVeresiyeHareket.Tutar = tutar;
+            _duzenlenenVeresiyeHareket.Not = EntryVeresiyeNot.Text?.Trim() ?? "";
+            await DatabaseService.Instance.VeresiyeHareketKaydetAsync(_duzenlenenVeresiyeHareket);
+            _duzenlenenVeresiyeHareket = null;
+        }
+        else
+        {
+            await DatabaseService.Instance.VeresiyeHareketKaydetAsync(new VeresiyeHareket
+            {
+                Tarih = SeciliTarihIso,
+                VeresiyeKisiId = _hareketVeresiyeKisi.Id,
+                Tur = _veresiyeHareketTur,
+                Tutar = tutar,
+                Not = EntryVeresiyeNot.Text?.Trim() ?? ""
+            });
+        }
+
+        VeresiyeHareketPopupOverlay.IsVisible = false;
         await TumunuYukleVeCizAsync();
     }
 }

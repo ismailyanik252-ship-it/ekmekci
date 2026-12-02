@@ -319,6 +319,8 @@ public class SupabaseSyncService
                 await SyncCalisanOdemeAsync(db, url, key, token, isl);
                 await SyncGiderKategorisiAsync(db, url, key, token, isl);
                 await SyncGiderKaydiAsync(db, url, key, token, isl);
+                await SyncVeresiyeKisiAsync(db, url, key, token, isl);
+                await SyncVeresiyeHareketAsync(db, url, key, token, isl);
             }
 
             ayar.SonEsitlemeTarihi = DateTime.Now;
@@ -367,6 +369,7 @@ public class SupabaseSyncService
             "tedarikci_odeme" => "TedarikciOdeme",
             "calisan_odeme" => "CalisanOdeme",
             "gider_kaydi" => "GiderKaydi",
+            "veresiye_hareket" => "VeresiyeHareket",
             _ => null
         };
         if (yerelTablo != null)
@@ -1270,5 +1273,71 @@ public class SupabaseSyncService
                 });
         }
         await UpsertBatchAsync(url, key, token, "gider_kaydi", push);
+    }
+
+    private async Task SyncVeresiyeKisiAsync(SQLite.SQLiteAsyncConnection db, string url, string key, string token, string isl)
+    {
+        var locals = await db.Table<VeresiyeKisi>().ToListAsync();
+        foreach (var l in locals) { if (string.IsNullOrWhiteSpace(l.SyncId)) { l.SyncId = Guid.NewGuid().ToString("N"); await db.UpdateAsync(l); } }
+        var remotes = await GetArrayAsync(url, key, token, $"veresiye_kisi?isletme_id=eq.{Uri.EscapeDataString(isl)}");
+        var localBySync = locals.ToDictionary(x => x.SyncId);
+        var remoteBySync = new Dictionary<string, DateTime>();
+
+        foreach (var n in remotes)
+        {
+            var r = n!.AsObject();
+            string sid = Str(r, "sync_id");
+            var rDt = Utc(r, "guncellenme_tarihi");
+            remoteBySync[sid] = rDt;
+            if (!localBySync.TryGetValue(sid, out var loc))
+                await db.InsertAsync(new VeresiyeKisi { SyncId = sid, Ad = Str(r, "ad"), OncekiBorc = Dec(r, "onceki_borc"), Not = Str(r, "not_metni"), AktifMi = Bool(r, "aktif_mi", true), GuncellenmeTarihi = rDt });
+            else if (rDt > ToUtc(loc.GuncellenmeTarihi).AddSeconds(1))
+            {
+                loc.Ad = Str(r, "ad"); loc.OncekiBorc = Dec(r, "onceki_borc"); loc.Not = Str(r, "not_metni"); loc.AktifMi = Bool(r, "aktif_mi", true); loc.GuncellenmeTarihi = rDt;
+                await db.UpdateAsync(loc);
+            }
+        }
+        var push = new JsonArray();
+        foreach (var l in locals)
+            if (!remoteBySync.TryGetValue(l.SyncId, out var rDt) || ToUtc(l.GuncellenmeTarihi) > rDt.AddSeconds(1))
+                push.Add(new JsonObject { ["sync_id"] = l.SyncId, ["isletme_id"] = isl, ["ad"] = l.Ad, ["onceki_borc"] = l.OncekiBorc, ["not_metni"] = l.Not, ["aktif_mi"] = l.AktifMi, ["guncellenme_tarihi"] = ToUtc(l.GuncellenmeTarihi).ToString("O") });
+        await UpsertBatchAsync(url, key, token, "veresiye_kisi", push);
+    }
+
+    private async Task SyncVeresiyeHareketAsync(SQLite.SQLiteAsyncConnection db, string url, string key, string token, string isl)
+    {
+        var kisiler = await db.Table<VeresiyeKisi>().ToListAsync();
+        var kIdToS = kisiler.ToDictionary(x => x.Id, x => x.SyncId);
+        var kSToId = kisiler.ToDictionary(x => x.SyncId, x => x.Id);
+
+        var locals = await db.Table<VeresiyeHareket>().ToListAsync();
+        foreach (var l in locals) { if (string.IsNullOrWhiteSpace(l.SyncId)) { l.SyncId = Guid.NewGuid().ToString("N"); await db.UpdateAsync(l); } }
+        var remotes = await GetArrayAsync(url, key, token, $"veresiye_hareket?isletme_id=eq.{Uri.EscapeDataString(isl)}");
+        var localBySync = locals.ToDictionary(x => x.SyncId);
+        var remoteBySync = new Dictionary<string, DateTime>();
+
+        foreach (var n in remotes)
+        {
+            var r = n!.AsObject();
+            string sid = Str(r, "sync_id");
+            var rDt = Utc(r, "guncellenme_tarihi");
+            remoteBySync[sid] = rDt;
+            if (!kSToId.TryGetValue(Str(r, "veresiye_kisi_sync_id"), out int kId)) continue;
+            if (!localBySync.TryGetValue(sid, out var loc))
+                await db.InsertAsync(new VeresiyeHareket { SyncId = sid, Tarih = Str(r, "tarih"), VeresiyeKisiId = kId, Tur = Str(r, "tur"), Tutar = Dec(r, "tutar"), Not = Str(r, "not_metni"), GuncellenmeTarihi = rDt });
+            else if (rDt > ToUtc(loc.GuncellenmeTarihi).AddSeconds(1))
+            {
+                loc.Tarih = Str(r, "tarih"); loc.VeresiyeKisiId = kId; loc.Tur = Str(r, "tur"); loc.Tutar = Dec(r, "tutar"); loc.Not = Str(r, "not_metni"); loc.GuncellenmeTarihi = rDt;
+                await db.UpdateAsync(loc);
+            }
+        }
+        var push = new JsonArray();
+        foreach (var l in locals)
+        {
+            if (!kIdToS.TryGetValue(l.VeresiyeKisiId, out var kS)) continue;
+            if (!remoteBySync.TryGetValue(l.SyncId, out var rDt) || ToUtc(l.GuncellenmeTarihi) > rDt.AddSeconds(1))
+                push.Add(new JsonObject { ["sync_id"] = l.SyncId, ["isletme_id"] = isl, ["tarih"] = l.Tarih, ["veresiye_kisi_sync_id"] = kS, ["tur"] = l.Tur, ["tutar"] = l.Tutar, ["not_metni"] = l.Not, ["guncellenme_tarihi"] = ToUtc(l.GuncellenmeTarihi).ToString("O") });
+        }
+        await UpsertBatchAsync(url, key, token, "veresiye_hareket", push);
     }
 }

@@ -8,7 +8,7 @@ namespace ekmekci.Views;
 
 public partial class KasaKontrolPage : ContentPage
 {
-    private enum KasaRaporModu { GunBazli, KasaDevri, GrupGiderler, TedarikciGelen, CalisanOdemeleri }
+    private enum KasaRaporModu { GunBazli, KasaDevri, GrupGiderler, TedarikciGelen, CalisanOdemeleri, Veresiye }
 
     private KasaRaporModu _aktifMod = KasaRaporModu.GunBazli;
     private DateTime _seciliAy = new(DateTime.Today.Year, DateTime.Today.Month, 1);
@@ -16,6 +16,7 @@ public partial class KasaKontrolPage : ContentPage
     private bool _pickerYukleniyor;
     private List<Calisan> _pickerCalisanlar = new();
     private List<Tedarikci> _pickerTedarikciler = new();
+    private List<VeresiyeKisi> _pickerVeresiyeler = new();
     private List<(string Anahtar, string Etiket)> _pickerGiderGruplari = new();
 
     private static readonly CultureInfo TrKultur = new("tr-TR");
@@ -43,6 +44,7 @@ public partial class KasaKontrolPage : ContentPage
     private async void OnTabGiderClicked(object? sender, EventArgs e) => await ModuAyarlaAsync(KasaRaporModu.GrupGiderler);
     private async void OnTabTedarikciClicked(object? sender, EventArgs e) => await ModuAyarlaAsync(KasaRaporModu.TedarikciGelen);
     private async void OnTabCalisanClicked(object? sender, EventArgs e) => await ModuAyarlaAsync(KasaRaporModu.CalisanOdemeleri);
+    private async void OnTabVeresiyeClicked(object? sender, EventArgs e) => await ModuAyarlaAsync(KasaRaporModu.Veresiye);
 
     private void OnOncekiGunClicked(object? sender, EventArgs e)
         => GunTarihSecici.Date = (GunTarihSecici.Date ?? DateTime.Today).AddDays(-1);
@@ -83,12 +85,14 @@ public partial class KasaKontrolPage : ContentPage
         SekmeRengi(BtnTabGider, mod == KasaRaporModu.GrupGiderler);
         SekmeRengi(BtnTabTedarikci, mod == KasaRaporModu.TedarikciGelen);
         SekmeRengi(BtnTabCalisan, mod == KasaRaporModu.CalisanOdemeleri);
+        SekmeRengi(BtnTabVeresiye, mod == KasaRaporModu.Veresiye);
 
         GunNavigasyonBar.IsVisible = mod == KasaRaporModu.GunBazli;
         AyNavigasyonBar.IsVisible = mod != KasaRaporModu.GunBazli;
         PickerFiltreWrapper.IsVisible = mod == KasaRaporModu.GrupGiderler
                                         || mod == KasaRaporModu.TedarikciGelen
-                                        || mod == KasaRaporModu.CalisanOdemeleri;
+                                        || mod == KasaRaporModu.CalisanOdemeleri
+                                        || mod == KasaRaporModu.Veresiye;
 
         if (mod == KasaRaporModu.GrupGiderler)
             await GiderFiltreYukleAsync();
@@ -96,8 +100,29 @@ public partial class KasaKontrolPage : ContentPage
             await TedarikciPickerYukleAsync();
         else if (mod == KasaRaporModu.CalisanOdemeleri)
             await CalisanPickerYukleAsync();
+        else if (mod == KasaRaporModu.Veresiye)
+            await VeresiyePickerYukleAsync();
 
         await RaporuCizAsync();
+    }
+
+    private async Task VeresiyePickerYukleAsync()
+    {
+        _pickerYukleniyor = true;
+        int oncekiId = (PickerFiltre.SelectedIndex > 0 && PickerFiltre.SelectedIndex - 1 < _pickerVeresiyeler.Count)
+            ? _pickerVeresiyeler[PickerFiltre.SelectedIndex - 1].Id
+            : 0;
+
+        _pickerVeresiyeler = await DatabaseService.Instance.VeresiyeKisileriniGetirAsync(sadeceAktif: false);
+
+        var secenekler = new List<string> { "Tüm Veresiye Kişileri (Özet)" };
+        secenekler.AddRange(_pickerVeresiyeler.Select(k => k.AktifMi ? k.Ad : $"{k.Ad} (Pasif)"));
+
+        PickerFiltre.Title = "Veresiye Kişisi Seçin";
+        PickerFiltre.ItemsSource = secenekler;
+        int yeniIdx = oncekiId > 0 ? _pickerVeresiyeler.FindIndex(k => k.Id == oncekiId) + 1 : 0;
+        PickerFiltre.SelectedIndex = yeniIdx >= 0 ? yeniIdx : 0;
+        _pickerYukleniyor = false;
     }
 
     private async Task TedarikciPickerYukleAsync()
@@ -186,9 +211,8 @@ public partial class KasaKontrolPage : ContentPage
         DateTime seciliGun = GunTarihSecici.Date ?? DateTime.Today;
         DateTime seciliAy = new(_seciliAy.Year, _seciliAy.Month, 1);
         int filtreIndex = PickerFiltre.SelectedIndex;
-        BtnTedEkstrePaylas.IsVisible = mod == KasaRaporModu.TedarikciGelen
-                                       && filtreIndex > 0
-                                       && filtreIndex - 1 < _pickerTedarikciler.Count;
+        BtnTedEkstrePaylas.IsVisible = (mod == KasaRaporModu.TedarikciGelen && filtreIndex > 0 && filtreIndex - 1 < _pickerTedarikciler.Count)
+                                       || (mod == KasaRaporModu.Veresiye && filtreIndex > 0 && filtreIndex - 1 < _pickerVeresiyeler.Count);
 
         try
         {
@@ -200,6 +224,8 @@ public partial class KasaKontrolPage : ContentPage
                 await GrupGiderlerCizAsync(versiyon, seciliAy, filtreIndex);
             else if (mod == KasaRaporModu.TedarikciGelen)
                 await TedarikciGelenCizAsync(versiyon, seciliAy, filtreIndex);
+            else if (mod == KasaRaporModu.Veresiye)
+                await VeresiyeKontrolCizAsync(versiyon, seciliAy, filtreIndex);
             else
                 await CalisanOdemeleriCizAsync(versiyon, seciliAy, filtreIndex);
         }
@@ -933,6 +959,11 @@ public partial class KasaKontrolPage : ContentPage
     private async void OnTedEkstrePaylasClicked(object? sender, EventArgs e)
     {
         int idx = PickerFiltre.SelectedIndex;
+        if (_aktifMod == KasaRaporModu.Veresiye)
+        {
+            await VeresiyeEkstrePaylasAsync(idx);
+            return;
+        }
         if (_aktifMod != KasaRaporModu.TedarikciGelen || idx <= 0 || idx - 1 >= _pickerTedarikciler.Count)
         {
             await DisplayAlertAsync("Uyarı", "Ekstre almak için önce bir tedarikçi seçin.", "Tamam");
@@ -1221,6 +1252,236 @@ public partial class KasaKontrolPage : ContentPage
         HucreEkle($"{ozetOdeme:N0} ₺", ozetTopRow, 2, "#1B4326", Colors.White, FontAttributes.Bold);
         HucreEkle($"{ozetAvans:N0} ₺", ozetTopRow, 3, "#4B3618", Color.FromArgb("#FFCC80"), FontAttributes.Bold);
         HucreEkle($"{(ozetOdeme + ozetAvans):N0} ₺", ozetTopRow, 4, "#1D2F47", Colors.White, FontAttributes.Bold);
+    }
+
+    // =========================================================================
+    // 5. VERESİYE KONTROLÜ (KİŞİ ÖZETİ & KİŞİ BAZLI 1–31 GÜN RENKLİ DÖKÜM)
+    // =========================================================================
+    private async Task VeresiyeKontrolCizAsync(int versiyon, DateTime seciliAy, int filtreIndex)
+    {
+        int ayGunSayisi = DateTime.DaysInMonth(seciliAy.Year, seciliAy.Month);
+        string baslangicIso = new DateTime(seciliAy.Year, seciliAy.Month, 1).ToString("yyyy-MM-dd");
+        string bitisIso = new DateTime(seciliAy.Year, seciliAy.Month, ayGunSayisi).ToString("yyyy-MM-dd");
+
+        var tumKisiler = await DatabaseService.Instance.VeresiyeKisileriniGetirAsync(sadeceAktif: false);
+        var ayHareketler = await DatabaseService.Instance.VeresiyeHareketleriAralikGetirAsync(baslangicIso, bitisIso);
+
+        if (versiyon != _cizimVersiyonu) return;
+        TabloyuTemizle();
+
+        if (tumKisiler.Count == 0)
+        {
+            BosMesajGoster("Henüz kayıtlı veresiye kişisi bulunmuyor.");
+            return;
+        }
+
+        int sonGun = ayGunSayisi;
+        if (seciliAy.Year == DateTime.Today.Year && seciliAy.Month == DateTime.Today.Month)
+            sonGun = Math.Min(ayGunSayisi, DateTime.Today.Day);
+
+        // Tek kişi seçildiyse: 1-31 gün renkli döküm (ödeme ve borç sıfır renk paleti birebir aynı!)
+        if (filtreIndex > 0 && filtreIndex - 1 < _pickerVeresiyeler.Count)
+        {
+            var kisi = _pickerVeresiyeler[filtreIndex - 1];
+            decimal ayBasiDevir = await DatabaseService.Instance.VeresiyeOncekiDevirBorcuGetirAsync(kisi, baslangicIso);
+            if (versiyon != _cizimVersiyonu) return;
+
+            var kisiHareketleri = ayHareketler.Where(h => h.VeresiyeKisiId == kisi.Id).ToList();
+            decimal aylikBorc = kisiHareketleri.Where(h => h.Tur != "Ödeme").Sum(h => h.Tutar);
+            decimal aylikOdeme = kisiHareketleri.Where(h => h.Tur == "Ödeme").Sum(h => h.Tutar);
+            decimal donemSonuBorc = ayBasiDevir + aylikBorc - aylikOdeme;
+
+            OzetKartEkle("Ay Başı Devir", $"{ayBasiDevir:N0} ₺", "#B0BEC5");
+            OzetKartEkle("Aylık Veresiye", $"{aylikBorc:N0} ₺", "#FFCC80");
+            OzetKartEkle("Aylık Ödenen", $"{aylikOdeme:N0} ₺", "#81C784");
+            OzetKartEkle("Kalan Borç", $"{donemSonuBorc:N0} ₺", donemSonuBorc > 0 ? "#F28B82" : "#81C784");
+            OzetKartEkle("Renk Kodu", "Yeşil: Ödeme | Açık: Borç Sıfır", "#A5D6A7");
+
+            int[] genislikler = { 82, 102, 102, 108, 175 };
+            string[] basliklar = { "Tarih", "Eklenen (₺)", "Ödenen (₺)", "Kalan Borç", "Açıklama" };
+            TabloIskeletiKur(genislikler, basliklar, sonGun + 1);
+
+            decimal yuruyenBorc = ayBasiDevir;
+            for (int gun = 1; gun <= sonGun; gun++)
+            {
+                var dt = new DateTime(seciliAy.Year, seciliAy.Month, gun);
+                string gunIso = dt.ToString("yyyy-MM-dd");
+                string gunEtiket = dt.ToString("dd MMM", TrKultur);
+
+                var gunHar = kisiHareketleri.Where(h => h.Tarih == gunIso).ToList();
+                decimal gunBorc = gunHar.Where(h => h.Tur != "Ödeme").Sum(h => h.Tutar);
+                decimal gunOdeme = gunHar.Where(h => h.Tur == "Ödeme").Sum(h => h.Tutar);
+                yuruyenBorc += gunBorc - gunOdeme;
+
+                var notlar = gunHar.Where(h => !string.IsNullOrWhiteSpace(h.Not)).Select(h => h.Not.Trim()).ToList();
+                string aciklama = notlar.Count > 0 ? string.Join(", ", notlar) : "—";
+
+                bool borcSifirlandi = gunOdeme > 0 && yuruyenBorc <= 0;
+                bool odemeYapildi = gunOdeme > 0 && yuruyenBorc > 0;
+
+                string satirBg = borcSifirlandi ? "#A5D6A7" : (odemeYapildi ? "#1B4320" : "#15181E");
+                Color yaziRengi = borcSifirlandi ? Colors.Black : Color.FromArgb("#F5F7FA");
+                Color solukRengi = borcSifirlandi ? Color.FromArgb("#37474F") : Color.FromArgb("#5C6475");
+                Color borcEkRengi = borcSifirlandi ? Color.FromArgb("#E65100") : Color.FromArgb("#FFCC80");
+                Color odemeRengi = borcSifirlandi ? Color.FromArgb("#1B5E20") : Color.FromArgb("#81C784");
+                Color kalanRengi = borcSifirlandi ? Colors.Black : (yuruyenBorc > 0 ? Color.FromArgb("#F28B82") : Color.FromArgb("#81C784"));
+
+                HucreEkle(gunEtiket, gun, 0, satirBg, yaziRengi, FontAttributes.Bold);
+                HucreEkle(gunBorc > 0 ? $"+{gunBorc:N0} ₺" : "—", gun, 1, satirBg, gunBorc > 0 ? borcEkRengi : solukRengi, gunBorc > 0 ? FontAttributes.Bold : FontAttributes.None);
+                HucreEkle(gunOdeme > 0 ? $"-{gunOdeme:N0} ₺" : "—", gun, 2, satirBg, gunOdeme > 0 ? odemeRengi : solukRengi, gunOdeme > 0 ? FontAttributes.Bold : FontAttributes.None);
+                HucreEkle($"{yuruyenBorc:N0} ₺", gun, 3, satirBg, kalanRengi, FontAttributes.Bold);
+                HucreEkle(aciklama, gun, 4, satirBg, notlar.Count > 0 ? yaziRengi : solukRengi);
+            }
+
+            int topRow = sonGun + 1;
+            HucreEkle("TOPLAM", topRow, 0, "#1E2430", Colors.White, FontAttributes.Bold);
+            HucreEkle($"+{aylikBorc:N0} ₺", topRow, 1, "#4B3618", Color.FromArgb("#FFCC80"), FontAttributes.Bold);
+            HucreEkle($"-{aylikOdeme:N0} ₺", topRow, 2, "#1B4326", Colors.White, FontAttributes.Bold);
+            HucreEkle($"{donemSonuBorc:N0} ₺", topRow, 3, donemSonuBorc > 0 ? "#4B2228" : "#1B4326", Colors.White, FontAttributes.Bold);
+            HucreEkle($"Devir: {ayBasiDevir:N0} ₺", topRow, 4, "#1D2F47", Color.FromArgb("#B0BEC5"), FontAttributes.Bold);
+            return;
+        }
+
+        // Tüm Veresiye Kişileri Özeti
+        var gosterilecekler = tumKisiler.Where(k => k.AktifMi || ayHareketler.Any(h => h.VeresiyeKisiId == k.Id)).ToList();
+        if (gosterilecekler.Count == 0)
+        {
+            BosMesajGoster("Listelenecek veresiye kişisi bulunmuyor.");
+            return;
+        }
+
+        var satirlar = new List<(VeresiyeKisi Kisi, decimal Devir, decimal Eklenen, decimal Odenen, decimal Kalan)>();
+        foreach (var k in gosterilecekler)
+        {
+            decimal devir = await DatabaseService.Instance.VeresiyeOncekiDevirBorcuGetirAsync(k, baslangicIso);
+            var kh = ayHareketler.Where(h => h.VeresiyeKisiId == k.Id).ToList();
+            decimal eklenen = kh.Where(h => h.Tur != "Ödeme").Sum(h => h.Tutar);
+            decimal odenen = kh.Where(h => h.Tur == "Ödeme").Sum(h => h.Tutar);
+            satirlar.Add((k, devir, eklenen, odenen, devir + eklenen - odenen));
+        }
+        if (versiyon != _cizimVersiyonu) return;
+
+        decimal topDevir = satirlar.Sum(s => s.Devir);
+        decimal topEklenen = satirlar.Sum(s => s.Eklenen);
+        decimal topOdenen = satirlar.Sum(s => s.Odenen);
+        decimal topKalan = satirlar.Sum(s => s.Kalan);
+
+        OzetKartEkle("Kişi Sayısı", $"{satirlar.Count}", "#CE93D8");
+        OzetKartEkle("Toplam Devir", $"{topDevir:N0} ₺", "#B0BEC5");
+        OzetKartEkle("Aylık Veresiye", $"{topEklenen:N0} ₺", "#FFCC80");
+        OzetKartEkle("Aylık Ödenen", $"{topOdenen:N0} ₺", "#81C784");
+        OzetKartEkle("Toplam Kalan", $"{topKalan:N0} ₺", topKalan > 0 ? "#F28B82" : "#81C784");
+
+        int[] ozetGen = { 145, 92, 98, 98, 108 };
+        string[] ozetBas = { "Veresiye Adı", "Devir", "Eklenen (₺)", "Ödenen (₺)", "Kalan Borç" };
+        TabloIskeletiKur(ozetGen, ozetBas, satirlar.Count + 1);
+
+        for (int i = 0; i < satirlar.Count; i++)
+        {
+            var s = satirlar[i];
+            int r = i + 1;
+            bool sifir = s.Odenen > 0 && s.Kalan <= 0;
+            bool odemeli = s.Odenen > 0 && s.Kalan > 0;
+            string bg = sifir ? "#A5D6A7" : (odemeli ? "#1B4320" : "#15181E");
+            Color yazi = sifir ? Colors.Black : Color.FromArgb("#F5F7FA");
+
+            HucreEkle(s.Kisi.AktifMi ? s.Kisi.Ad : $"{s.Kisi.Ad} (P)", r, 0, bg, yazi, FontAttributes.Bold);
+            HucreEkle($"{s.Devir:N0} ₺", r, 1, bg, sifir ? Colors.Black : Color.FromArgb("#B0BEC5"));
+            HucreEkle(s.Eklenen > 0 ? $"+{s.Eklenen:N0} ₺" : "—", r, 2, bg, sifir ? Color.FromArgb("#E65100") : Color.FromArgb("#FFCC80"), FontAttributes.Bold);
+            HucreEkle(s.Odenen > 0 ? $"-{s.Odenen:N0} ₺" : "—", r, 3, bg, sifir ? Color.FromArgb("#1B5E20") : Color.FromArgb("#81C784"), FontAttributes.Bold);
+            HucreEkle($"{s.Kalan:N0} ₺", r, 4, bg, sifir ? Colors.Black : (s.Kalan > 0 ? Color.FromArgb("#F28B82") : Color.FromArgb("#81C784")), FontAttributes.Bold);
+        }
+
+        int ozetTop = satirlar.Count + 1;
+        HucreEkle("TOPLAM", ozetTop, 0, "#1E2430", Colors.White, FontAttributes.Bold);
+        HucreEkle($"{topDevir:N0} ₺", ozetTop, 1, "#1D2F47", Colors.White, FontAttributes.Bold);
+        HucreEkle($"+{topEklenen:N0} ₺", ozetTop, 2, "#4B3618", Color.FromArgb("#FFCC80"), FontAttributes.Bold);
+        HucreEkle($"-{topOdenen:N0} ₺", ozetTop, 3, "#1B4326", Colors.White, FontAttributes.Bold);
+        HucreEkle($"{topKalan:N0} ₺", ozetTop, 4, topKalan > 0 ? "#4B2228" : "#1B4326", Colors.White, FontAttributes.Bold);
+    }
+
+    private async Task VeresiyeEkstrePaylasAsync(int idx)
+    {
+        if (idx <= 0 || idx - 1 >= _pickerVeresiyeler.Count)
+        {
+            await DisplayAlertAsync("Uyarı", "Ekstre almak için önce bir veresiye kişisi seçin.", "Tamam");
+            return;
+        }
+
+        string secim = await DisplayActionSheetAsync("Veresiye Ekstresi Paylaş", "İptal", null, "WhatsApp / Mesaj Özeti", "Excel (CSV) Tablosu");
+        if (string.IsNullOrEmpty(secim) || secim == "İptal") return;
+
+        var kisi = _pickerVeresiyeler[idx - 1];
+        var seciliAy = new DateTime(_seciliAy.Year, _seciliAy.Month, 1);
+        int ayGunSayisi = DateTime.DaysInMonth(seciliAy.Year, seciliAy.Month);
+        string baslangicIso = new DateTime(seciliAy.Year, seciliAy.Month, 1).ToString("yyyy-MM-dd");
+        string bitisIso = new DateTime(seciliAy.Year, seciliAy.Month, ayGunSayisi).ToString("yyyy-MM-dd");
+        string ayAdi = seciliAy.ToString("MMMM yyyy", TrKultur);
+
+        decimal ayBasiDevir = await DatabaseService.Instance.VeresiyeOncekiDevirBorcuGetirAsync(kisi, baslangicIso);
+        var ayHareketler = (await DatabaseService.Instance.VeresiyeHareketleriAralikGetirAsync(baslangicIso, bitisIso))
+            .Where(h => h.VeresiyeKisiId == kisi.Id).ToList();
+
+        decimal aylikBorc = ayHareketler.Where(h => h.Tur != "Ödeme").Sum(h => h.Tutar);
+        decimal aylikOdeme = ayHareketler.Where(h => h.Tur == "Ödeme").Sum(h => h.Tutar);
+        decimal kalanBorc = ayBasiDevir + aylikBorc - aylikOdeme;
+
+        if (secim == "WhatsApp / Mesaj Özeti")
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine($"*{kisi.Ad} — {ayAdi} Veresiye Ekstresi*");
+            sb.AppendLine($"Ay Başı Devir: {ayBasiDevir:N0} ₺");
+            sb.AppendLine("--------------------");
+
+            decimal yuruyen = ayBasiDevir;
+            for (int gun = 1; gun <= ayGunSayisi; gun++)
+            {
+                var dt = new DateTime(seciliAy.Year, seciliAy.Month, gun);
+                string gIso = dt.ToString("yyyy-MM-dd");
+                var gunHar = ayHareketler.Where(h => h.Tarih == gIso).ToList();
+                if (gunHar.Count == 0) continue;
+
+                decimal gBorc = gunHar.Where(h => h.Tur != "Ödeme").Sum(h => h.Tutar);
+                decimal gOdeme = gunHar.Where(h => h.Tur == "Ödeme").Sum(h => h.Tutar);
+                yuruyen += gBorc - gOdeme;
+
+                var parcalar = new List<string>();
+                if (gBorc > 0) parcalar.Add($"+{gBorc:N0}₺");
+                if (gOdeme > 0) parcalar.Add($"Ödeme: -{gOdeme:N0}₺");
+                sb.AppendLine($"{dt:dd.MM}: {string.Join(" | ", parcalar)} → Kalan: {yuruyen:N0}₺");
+            }
+
+            sb.AppendLine("--------------------");
+            sb.AppendLine($"Aylık Eklenen: {aylikBorc:N0} ₺");
+            sb.AppendLine($"Aylık Ödenen: {aylikOdeme:N0} ₺");
+            sb.AppendLine($"*Güncel Kalan Borç: {kalanBorc:N0} ₺*");
+
+            await EkstrePaylasim.MetinPaylasVeyaKopyalaAsync(this, $"{kisi.Ad} Veresiye Ekstresi", sb.ToString());
+        }
+        else
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("Tarih;Eklenen (TL);Odenen (TL);Kalan Borc (TL);Aciklama");
+            sb.AppendLine($"Devir;;;{ayBasiDevir.ToString("0.##", CultureInfo.InvariantCulture)};Ay Basi Devir");
+
+            decimal yuruyen = ayBasiDevir;
+            for (int gun = 1; gun <= ayGunSayisi; gun++)
+            {
+                var dt = new DateTime(seciliAy.Year, seciliAy.Month, gun);
+                string gIso = dt.ToString("yyyy-MM-dd");
+                var gunHar = ayHareketler.Where(h => h.Tarih == gIso).ToList();
+                decimal gBorc = gunHar.Where(h => h.Tur != "Ödeme").Sum(h => h.Tutar);
+                decimal gOdeme = gunHar.Where(h => h.Tur == "Ödeme").Sum(h => h.Tutar);
+                yuruyen += gBorc - gOdeme;
+                string notlar = string.Join(" / ", gunHar.Where(h => !string.IsNullOrWhiteSpace(h.Not)).Select(h => h.Not.Trim().Replace(';', ',')));
+
+                sb.AppendLine($"{dt:dd.MM.yyyy};{gBorc.ToString("0.##", CultureInfo.InvariantCulture)};{gOdeme.ToString("0.##", CultureInfo.InvariantCulture)};{yuruyen.ToString("0.##", CultureInfo.InvariantCulture)};{notlar}");
+            }
+            sb.AppendLine($"TOPLAM;{aylikBorc.ToString("0.##", CultureInfo.InvariantCulture)};{aylikOdeme.ToString("0.##", CultureInfo.InvariantCulture)};{kalanBorc.ToString("0.##", CultureInfo.InvariantCulture)};");
+
+            string guvenliAd = string.Concat(kisi.Ad.Select(ch => char.IsLetterOrDigit(ch) ? ch : '_'));
+            await EkstrePaylasim.CsvKaydetVeyaPaylasAsync(this, $"veresiye_{guvenliAd}_{seciliAy:yyyy_MM}", sb.ToString());
+        }
     }
 
     // --- YARDIMCI METOTLAR ---

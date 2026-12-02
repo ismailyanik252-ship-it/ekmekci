@@ -397,3 +397,38 @@ public class TedarikciFiyatGecmisi
     public decimal Fiyat { get; set; }
     public DateTime GuncellenmeTarihi { get; set; } = DateTime.UtcNow;
 }
+
+// =========================================================================
+// ANA KASA — VERESİYE DEFTERİ (GELİR/GİDERE EKLENMEZ, BAĞIMSIZ CARİ)
+// =========================================================================
+
+// 19. VERESİYE KİŞİLERİ
+public class VeresiyeKisi
+{
+    [PrimaryKey, AutoIncrement]
+    public int Id { get; set; }
+    [Indexed]
+    public string SyncId { get; set; } = Guid.NewGuid().ToString("N");
+    public string Ad { get; set; } = string.Empty;
+    public decimal OncekiBorc { get; set; } // Başlangıç / devreden borç (₺)
+    public string Not { get; set; } = string.Empty;
+    public bool AktifMi { get; set; } = true;
+    public DateTime GuncellenmeTarihi { get; set; } = DateTime.UtcNow;
+}
+
+// 20. VERESİYE GÜNLÜK BORÇ VE ÖDEME HAREKETLERİ
+public class VeresiyeHareket
+{
+    [PrimaryKey, AutoIncrement]
+    public int Id { get; set; }
+    [Indexed]
+    public string SyncId { get; set; } = Guid.NewGuid().ToString("N");
+    [Indexed]
+    public string Tarih { get; set; } = string.Empty; // "yyyy-MM-dd"
+    [Indexed]
+    public int VeresiyeKisiId { get; set; }
+    public string Tur { get; set; } = "Borç"; // "Borç" (TL ekleme) veya "Ödeme" (borçtan düşme)
+    public decimal Tutar { get; set; }
+    public string Not { get; set; } = string.Empty;
+    public DateTime GuncellenmeTarihi { get; set; } = DateTime.UtcNow;
+}

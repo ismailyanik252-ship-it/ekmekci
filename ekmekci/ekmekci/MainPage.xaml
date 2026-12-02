@@ -79,7 +79,50 @@
                 </Grid>
             </Border>
 
-            <!-- 1. SERVİS -->
+            <!-- 1. ANA KASA (SADECE PATRON GÖRÜR — SERVİSİN ÜSTÜNDE) -->
+            <Border x:Name="KartAnaKasa"
+                    BackgroundColor="#1F5E3B"
+                    Stroke="#348B5B"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 20"
+                    Padding="18,18"
+                    MinimumHeightRequest="96">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnAnaKasaClicked" />
+                    <PointerGestureRecognizer PointerEntered="OnKartHoverGirdi" PointerExited="OnKartHoverCikti" />
+                </Border.GestureRecognizers>
+                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="16" VerticalOptions="Center">
+                    <Border Grid.Column="0"
+                            WidthRequest="52"
+                            HeightRequest="52"
+                            BackgroundColor="#28734A"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 14"
+                            VerticalOptions="Center">
+                        <Label Text="💰"
+                               FontSize="24"
+                               HorizontalTextAlignment="Center"
+                               VerticalTextAlignment="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                        <Label Text="Ana Kasa"
+                               TextColor="#FFFFFF"
+                               FontSize="20"
+                               FontAttributes="Bold" />
+                        <Label Text="Tezgah, gelen ürünler, çalışanlar, giderler, veresiye ve kasa kontrol"
+                               TextColor="#D7F3E3"
+                               FontSize="13" />
+                    </VerticalStackLayout>
+                    <Label Grid.Column="2"
+                           Text="›"
+                           TextColor="#FFFFFF"
+                           FontSize="28"
+                           FontAttributes="Bold"
+                           VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+            <!-- 2. SERVİS -->
             <Border BackgroundColor="#1976D2"
                     Stroke="#42A5F5"
                     StrokeThickness="1"
@@ -110,49 +153,6 @@
                                FontAttributes="Bold" />
                         <Label Text="Günlük tablo, servis kontrol, müşteri ve ürün yönetimi"
                                TextColor="#DCEEFF"
-                               FontSize="13" />
-                    </VerticalStackLayout>
-                    <Label Grid.Column="2"
-                           Text="›"
-                           TextColor="#FFFFFF"
-                           FontSize="28"
-                           FontAttributes="Bold"
-                           VerticalOptions="Center" />
-                </Grid>
-            </Border>
-
-            <!-- 2. ANA KASA (SADECE PATRON GÖRÜR) -->
-            <Border x:Name="KartAnaKasa"
-                    BackgroundColor="#1F5E3B"
-                    Stroke="#348B5B"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 20"
-                    Padding="18,18"
-                    MinimumHeightRequest="96">
-                <Border.GestureRecognizers>
-                    <TapGestureRecognizer Tapped="OnAnaKasaClicked" />
-                    <PointerGestureRecognizer PointerEntered="OnKartHoverGirdi" PointerExited="OnKartHoverCikti" />
-                </Border.GestureRecognizers>
-                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="16" VerticalOptions="Center">
-                    <Border Grid.Column="0"
-                            WidthRequest="52"
-                            HeightRequest="52"
-                            BackgroundColor="#28734A"
-                            StrokeThickness="0"
-                            StrokeShape="RoundRectangle 14"
-                            VerticalOptions="Center">
-                        <Label Text="💰"
-                               FontSize="24"
-                               HorizontalTextAlignment="Center"
-                               VerticalTextAlignment="Center" />
-                    </Border>
-                    <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
-                        <Label Text="Ana Kasa"
-                               TextColor="#FFFFFF"
-                               FontSize="20"
-                               FontAttributes="Bold" />
-                        <Label Text="Tezgah, gelen ürünler, çalışanlar, giderler ve kasa kontrol"
-                               TextColor="#D7F3E3"
                                FontSize="13" />
                     </VerticalStackLayout>
                     <Label Grid.Column="2"

@@ -59,6 +59,9 @@ public partial class AnaKasaMenuPage : ContentPage
     private async void OnGiderlerClicked(object? sender, EventArgs e)
         => await GitAsync(sender, $"{nameof(AnaKasaPage)}?sekme=gider");
 
+    private async void OnVeresiyeClicked(object? sender, EventArgs e)
+        => await GitAsync(sender, $"{nameof(AnaKasaPage)}?sekme=veresiye");
+
     private async void OnKasaKontrolClicked(object? sender, EventArgs e)
         => await GitAsync(sender, nameof(KasaKontrolPage));
 

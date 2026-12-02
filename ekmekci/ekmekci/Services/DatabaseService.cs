@@ -44,6 +44,8 @@ public class DatabaseService
         await _db.CreateTableAsync<CalisanOdeme>();
         await _db.CreateTableAsync<GiderKategorisi>();
         await _db.CreateTableAsync<GiderKaydi>();
+        await _db.CreateTableAsync<VeresiyeKisi>();
+        await _db.CreateTableAsync<VeresiyeHareket>();
 
         // Tarihli fiyat geçmişi tabloları
         await _db.CreateTableAsync<MusteriFiyatGecmisi>();
@@ -66,6 +68,7 @@ public class DatabaseService
         await _db.ExecuteAsync("DELETE FROM TedarikciOdeme WHERE Tutar <= 0");
         await _db.ExecuteAsync("DELETE FROM GunlukSatis WHERE VerilenAdet <= 0 AND IadeAdet <= 0");
         await _db.ExecuteAsync("DELETE FROM GelenUrunKayit WHERE GelenAdet <= 0 AND IadeAdet <= 0");
+        await _db.ExecuteAsync("DELETE FROM VeresiyeHareket WHERE Tutar <= 0");
     }
 
     internal async Task<SQLiteAsyncConnection> GetConnectionAsync()
@@ -139,6 +142,8 @@ public class DatabaseService
         await _db.DeleteAllAsync<CalisanOdeme>();
         await _db.DeleteAllAsync<GiderKategorisi>();
         await _db.DeleteAllAsync<GiderKaydi>();
+        await _db.DeleteAllAsync<VeresiyeKisi>();
+        await _db.DeleteAllAsync<VeresiyeHareket>();
         await _db.DeleteAllAsync<DegisiklikBildirimi>();
         await _db.DeleteAllAsync<SyncSilinenKayit>();
     }
@@ -1812,6 +1817,115 @@ public class DatabaseService
         if (item != null)
         {
             await SyncSilinenKayitEkleAsync("gider_kaydi", item.SyncId);
+            await _db.DeleteAsync(item);
+        }
+    }
+
+    // =========================================================================
+    // ANA KASA — VERESİYE DEFTERİ (GELİR/GİDERE EKLENMEZ)
+    // =========================================================================
+    public async Task<List<VeresiyeKisi>> VeresiyeKisileriniGetirAsync(bool sadeceAktif = true)
+    {
+        await InitAsync();
+        var q = _db!.Table<VeresiyeKisi>();
+        var liste = sadeceAktif ? await q.Where(x => x.AktifMi).ToListAsync() : await q.ToListAsync();
+        return liste.OrderByDescending(x => x.AktifMi).ThenBy(x => x.Ad, TrIgnoreCase).ToList();
+    }
+
+    public async Task<VeresiyeKisi?> VeresiyeKisiAdlaGetirAsync(string ad, int haricId = 0)
+    {
+        await InitAsync();
+        string hedef = ad.Trim();
+        var tumu = await _db!.Table<VeresiyeKisi>().ToListAsync();
+        return tumu.FirstOrDefault(x => x.Id != haricId && TrIgnoreCase.Equals(x.Ad.Trim(), hedef));
+    }
+
+    public async Task<int> VeresiyeKisiKaydetAsync(VeresiyeKisi kisi)
+    {
+        await InitAsync();
+        kisi.GuncellenmeTarihi = NowUtcVeEsitle();
+        if (kisi.Id == 0)
+        {
+            if (string.IsNullOrWhiteSpace(kisi.SyncId))
+                kisi.SyncId = Guid.NewGuid().ToString("N");
+            await _db!.InsertAsync(kisi);
+        }
+        else
+        {
+            await _db!.UpdateAsync(kisi);
+        }
+        return kisi.Id;
+    }
+
+    public async Task VeresiyeKisiAktiflikAyarlaAsync(int id, bool aktifMi)
+    {
+        await InitAsync();
+        var item = await _db!.FindAsync<VeresiyeKisi>(id);
+        if (item != null)
+        {
+            item.AktifMi = aktifMi;
+            item.GuncellenmeTarihi = NowUtcVeEsitle();
+            await _db.UpdateAsync(item);
+        }
+    }
+
+    public async Task<List<VeresiyeHareket>> GunlukVeresiyeHareketleriGetirAsync(string tarihIso)
+    {
+        await InitAsync();
+        var liste = await _db!.Table<VeresiyeHareket>().Where(x => x.Tarih == tarihIso).ToListAsync();
+        return liste.OrderByDescending(x => x.Id).ToList();
+    }
+
+    public async Task<List<VeresiyeHareket>> VeresiyeHareketleriAralikGetirAsync(string baslangicIso, string bitisIso)
+    {
+        await InitAsync();
+        return await _db!.QueryAsync<VeresiyeHareket>(
+            "SELECT * FROM VeresiyeHareket WHERE Tarih >= ? AND Tarih <= ? ORDER BY Tarih ASC, Id ASC",
+            baslangicIso, bitisIso);
+    }
+
+    public async Task<List<VeresiyeHareket>> TumVeresiyeHareketleriTariheKadarGetirAsync(string tarihIso)
+    {
+        await InitAsync();
+        return await _db!.QueryAsync<VeresiyeHareket>(
+            "SELECT * FROM VeresiyeHareket WHERE Tarih <= ?",
+            tarihIso);
+    }
+
+    public async Task<decimal> VeresiyeOncekiDevirBorcuGetirAsync(VeresiyeKisi kisi, string baslangicTarihIso)
+    {
+        await InitAsync();
+        var oncekiler = await _db!.QueryAsync<VeresiyeHareket>(
+            "SELECT * FROM VeresiyeHareket WHERE VeresiyeKisiId = ? AND Tarih < ?",
+            kisi.Id, baslangicTarihIso);
+        decimal borcEk = oncekiler.Where(x => x.Tur != "Ödeme").Sum(x => x.Tutar);
+        decimal odemeEk = oncekiler.Where(x => x.Tur == "Ödeme").Sum(x => x.Tutar);
+        return kisi.OncekiBorc + borcEk - odemeEk;
+    }
+
+    public async Task VeresiyeHareketKaydetAsync(VeresiyeHareket hareket)
+    {
+        await InitAsync();
+        hareket.GuncellenmeTarihi = NowUtcVeEsitle();
+        if (hareket.Id == 0)
+        {
+            if (string.IsNullOrWhiteSpace(hareket.SyncId))
+                hareket.SyncId = Guid.NewGuid().ToString("N");
+            await _db!.InsertAsync(hareket);
+        }
+        else
+        {
+            await _db!.UpdateAsync(hareket);
+        }
+    }
+
+    public async Task VeresiyeHareketSilAsync(int id)
+    {
+        await InitAsync();
+        var item = await _db!.FindAsync<VeresiyeHareket>(id);
+        if (item != null)
+        {
+            await SyncSilinenKayitEkleAsync("veresiye_hareket", item.SyncId);
             await _db.DeleteAsync(item);
         }
     }

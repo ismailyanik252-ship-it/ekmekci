@@ -48,60 +48,77 @@
             </Grid>
         </Border>
 
-        <!-- 2. SEKME BARI (4 SEKME) -->
+        <!-- 2. SEKME BARI (5 SEKME) -->
         <Border Grid.Row="1"
                 BackgroundColor="#14171D"
                 Stroke="#2A2F3A"
                 StrokeThickness="1"
-                Padding="10,8">
-            <Grid ColumnDefinitions="*, *, *, *" ColumnSpacing="6" MaximumWidthRequest="720" HorizontalOptions="Fill">
+                Padding="8,8">
+            <Grid ColumnDefinitions="*, *, *, *, *" ColumnSpacing="5" MaximumWidthRequest="720" HorizontalOptions="Fill">
                 <Button x:Name="BtnSekmeKasa"
                         Grid.Column="0"
                         Text="Kasa"
                         BackgroundColor="#1976D2"
                         TextColor="#FFFFFF"
-                        FontSize="12.5"
+                        FontSize="11.5"
                         FontAttributes="Bold"
                         CornerRadius="11"
                         HeightRequest="40"
-                        Padding="4,0"
+                        Padding="2,0"
+                        LineBreakMode="TailTruncation"
                         Clicked="OnSekmeKasaClicked" />
 
                 <Button x:Name="BtnSekmeGelen"
                         Grid.Column="1"
-                        Text="Gelen Ürün"
+                        Text="Gelen"
                         BackgroundColor="#222731"
                         TextColor="#9AA3B2"
-                        FontSize="12.5"
+                        FontSize="11.5"
                         FontAttributes="Bold"
                         CornerRadius="11"
                         HeightRequest="40"
-                        Padding="4,0"
+                        Padding="2,0"
+                        LineBreakMode="TailTruncation"
                         Clicked="OnSekmeGelenClicked" />
 
                 <Button x:Name="BtnSekmeCalisan"
                         Grid.Column="2"
-                        Text="Çalışanlar"
+                        Text="Çalışan"
                         BackgroundColor="#222731"
                         TextColor="#9AA3B2"
-                        FontSize="12.5"
+                        FontSize="11.5"
                         FontAttributes="Bold"
                         CornerRadius="11"
                         HeightRequest="40"
-                        Padding="4,0"
+                        Padding="2,0"
+                        LineBreakMode="TailTruncation"
                         Clicked="OnSekmeCalisanClicked" />
 
                 <Button x:Name="BtnSekmeGider"
                         Grid.Column="3"
-                        Text="Giderler"
+                        Text="Gider"
                         BackgroundColor="#222731"
                         TextColor="#9AA3B2"
-                        FontSize="12.5"
+                        FontSize="11.5"
                         FontAttributes="Bold"
                         CornerRadius="11"
                         HeightRequest="40"
-                        Padding="4,0"
+                        Padding="2,0"
+                        LineBreakMode="TailTruncation"
                         Clicked="OnSekmeGiderClicked" />
+
+                <Button x:Name="BtnSekmeVeresiye"
+                        Grid.Column="4"
+                        Text="Veresiye"
+                        BackgroundColor="#222731"
+                        TextColor="#9AA3B2"
+                        FontSize="11.5"
+                        FontAttributes="Bold"
+                        CornerRadius="11"
+                        HeightRequest="40"
+                        Padding="2,0"
+                        LineBreakMode="TailTruncation"
+                        Clicked="OnSekmeVeresiyeClicked" />
             </Grid>
         </Border>
 
@@ -420,6 +437,58 @@
                     <VerticalStackLayout x:Name="GiderlerContainer" Spacing="8" />
                 </VerticalStackLayout>
 
+                <!-- ========================================================= -->
+                <!-- SEKME 5: VERESİYE DEFTERİ (GELİR/GİDERE EKLENMEZ)          -->
+                <!-- ========================================================= -->
+                <VerticalStackLayout x:Name="PanelVeresiye" Spacing="12" IsVisible="False">
+                    <Border BackgroundColor="#191C22"
+                            Stroke="#2A2F3A"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 16"
+                            Padding="14,12">
+                        <VerticalStackLayout Spacing="10">
+                            <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10">
+                                <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                    <Label Text="Veresiye Defteri" TextColor="#F5F7FA" FontSize="15.5" FontAttributes="Bold" />
+                                    <Label x:Name="LblVeresiyeGunOzet" Text="Toplam Alacak: 0 ₺  •  Bugün: +0 ₺ / -0 ₺" TextColor="#CE93D8" FontSize="12" FontAttributes="Bold" />
+                                </VerticalStackLayout>
+                                <Button Grid.Column="1"
+                                        Text="+ Kişi Ekle"
+                                        BackgroundColor="#7B1FA2"
+                                        TextColor="#FFFFFF"
+                                        FontSize="13"
+                                        FontAttributes="Bold"
+                                        CornerRadius="11"
+                                        HeightRequest="40"
+                                        Padding="14,0"
+                                        Clicked="OnYeniVeresiyeKisiClicked" />
+                            </Grid>
+
+                            <Label Text="Veresiye tutarları ve ödemeleri günlük kasa gelir/gider hesaplarına eklenmez."
+                                   TextColor="#8A94A6"
+                                   FontSize="11.5" />
+
+                            <Border BackgroundColor="#222731" Stroke="#2A2F3A" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="10,0">
+                                <Entry x:Name="EntryVeresiyeAra"
+                                       Placeholder="Veresiye kişisi ara..."
+                                       PlaceholderColor="#6B7485"
+                                       TextColor="#F5F7FA"
+                                       BackgroundColor="Transparent"
+                                       FontSize="13.5"
+                                       HeightRequest="38"
+                                       TextChanged="OnVeresiyeAraDegisti" />
+                            </Border>
+
+                            <Grid ColumnDefinitions="*, Auto">
+                                <Label x:Name="LblPasifVeresiyeFiltre" Grid.Column="0" Text="Pasif Kişileri Göster (0)" TextColor="#9AA3B2" FontSize="12.5" VerticalOptions="Center" />
+                                <Switch x:Name="SwPasifVeresiyeGoster" Grid.Column="1" OnColor="#7B1FA2" ThumbColor="White" Toggled="OnPasifVeresiyeToggled" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <VerticalStackLayout x:Name="VeresiyeKisilerContainer" Spacing="10" />
+                </VerticalStackLayout>
+
             </VerticalStackLayout>
         </ScrollView>
 
@@ -610,6 +679,79 @@
                     <Grid ColumnDefinitions="*, *" ColumnSpacing="10">
                         <Button Grid.Column="0" Text="İptal" BackgroundColor="#262C36" TextColor="#D0D7E2" CornerRadius="12" Clicked="OnGiderPopupIptalClicked" />
                         <Button Grid.Column="1" Text="Kaydet" BackgroundColor="#2E7D32" TextColor="#FFFFFF" FontAttributes="Bold" CornerRadius="12" Clicked="OnGiderPopupKaydetClicked" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+
+        <!-- =============================================================== -->
+        <!-- POPUP 8: VERESİYE KİŞİ EKLE / DÜZENLE                            -->
+        <!-- =============================================================== -->
+        <Grid x:Name="VeresiyeKisiPopupOverlay" Grid.RowSpan="3" BackgroundColor="#CC080A0E" IsVisible="False" Padding="18">
+            <Border BackgroundColor="#191C22" Stroke="#2A2F3A" StrokeThickness="1" StrokeShape="RoundRectangle 20" Padding="20" VerticalOptions="Center" MaximumWidthRequest="440" MaximumHeightRequest="580">
+                <ScrollView>
+                    <VerticalStackLayout Spacing="12">
+                        <Label x:Name="LblVeresiyeKisiBaslik" Text="Yeni Veresiye Kişisi" TextColor="#F5F7FA" FontSize="18" FontAttributes="Bold" />
+
+                        <Border BackgroundColor="#222731" Stroke="#2E3542" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="8,2">
+                            <Entry x:Name="EntryVeresiyeKisiAd" Placeholder="Veresiye Adı / Kişi Adı" PlaceholderColor="#6B7485" TextColor="#F5F7FA" BackgroundColor="Transparent" />
+                        </Border>
+
+                        <Label Text="Önceki Borç (₺)" TextColor="#9AA3B2" FontSize="12" Margin="2,0,0,-6" />
+                        <Border BackgroundColor="#222731" Stroke="#2E3542" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="8,2">
+                            <Entry x:Name="EntryVeresiyeOncekiBorc" Placeholder="0" PlaceholderColor="#6B7485" TextColor="#F5F7FA" BackgroundColor="Transparent" Keyboard="Numeric" />
+                        </Border>
+
+                        <Border BackgroundColor="#222731" Stroke="#2E3542" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="8,2">
+                            <Entry x:Name="EntryVeresiyeKisiNot" Placeholder="Not / Telefon (opsiyonel)" PlaceholderColor="#6B7485" TextColor="#F5F7FA" BackgroundColor="Transparent" />
+                        </Border>
+
+                        <Border x:Name="VeresiyeKisiAktifPanel" BackgroundColor="#222731" Stroke="#2E3542" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="12,8" IsVisible="False">
+                            <Grid ColumnDefinitions="*, Auto">
+                                <Label x:Name="LblVeresiyeKisiAktif" Text="Durum: Aktif" TextColor="#81C784" FontSize="13" FontAttributes="Bold" VerticalOptions="Center" />
+                                <Switch x:Name="SwVeresiyeKisiAktif" Grid.Column="1" IsToggled="True" OnColor="#2E7D32" ThumbColor="White" Toggled="OnVeresiyeKisiAktifToggled" />
+                            </Grid>
+                        </Border>
+
+                        <Grid ColumnDefinitions="*, *" ColumnSpacing="10">
+                            <Button Grid.Column="0" Text="İptal" BackgroundColor="#262C36" TextColor="#D0D7E2" HeightRequest="46" Padding="10,0" CornerRadius="12" HorizontalOptions="Fill" Clicked="OnVeresiyeKisiIptalClicked" />
+                            <Button Grid.Column="1" Text="Kaydet" BackgroundColor="#7B1FA2" TextColor="#FFFFFF" FontAttributes="Bold" HeightRequest="46" Padding="10,0" CornerRadius="12" HorizontalOptions="Fill" Clicked="OnVeresiyeKisiKaydetClicked" />
+                        </Grid>
+
+                        <VerticalStackLayout x:Name="PasifVeresiyelerPanel" Spacing="6" IsVisible="False" Margin="0,6,0,0">
+                            <BoxView HeightRequest="1" Color="#2A2F3A" />
+                            <Label x:Name="LblPasifVeresiyelerBaslik" Text="Pasif Veresiye Kişileri (0)" TextColor="#FFCC80" FontSize="13" FontAttributes="Bold" />
+                            <VerticalStackLayout x:Name="PasifVeresiyelerContainer" Spacing="6" />
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </ScrollView>
+            </Border>
+        </Grid>
+
+        <!-- =============================================================== -->
+        <!-- POPUP 9: VERESİYE GÜNLÜK BORÇ EKLE / ÖDEME AL                    -->
+        <!-- =============================================================== -->
+        <Grid x:Name="VeresiyeHareketPopupOverlay" Grid.RowSpan="3" BackgroundColor="#CC080A0E" IsVisible="False" Padding="20">
+            <Border BackgroundColor="#191C22" Stroke="#2A2F3A" StrokeThickness="1" StrokeShape="RoundRectangle 20" Padding="20" VerticalOptions="Center" MaximumWidthRequest="420">
+                <VerticalStackLayout Spacing="12">
+                    <Label x:Name="LblVeresiyeHareketBaslik" Text="Veresiye İşlemi" TextColor="#F5F7FA" FontSize="16" FontAttributes="Bold" />
+
+                    <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
+                        <Button x:Name="BtnVerTurBorc" Grid.Column="0" Text="+ Borç Ekle" BackgroundColor="#C87008" TextColor="#FFFFFF" FontAttributes="Bold" CornerRadius="12" HeightRequest="42" Padding="6,0" Clicked="OnVerTurBorcClicked" />
+                        <Button x:Name="BtnVerTurOdeme" Grid.Column="1" Text="- Ödeme Al" BackgroundColor="#222731" TextColor="#9AA3B2" FontAttributes="Bold" CornerRadius="12" HeightRequest="42" Padding="6,0" Clicked="OnVerTurOdemeClicked" />
+                    </Grid>
+
+                    <Border BackgroundColor="#222731" Stroke="#2E3542" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="8,2">
+                        <Entry x:Name="EntryVeresiyeTutar" Placeholder="Tutar (₺)" PlaceholderColor="#6B7485" TextColor="#F5F7FA" BackgroundColor="Transparent" FontSize="20" HorizontalTextAlignment="Center" Keyboard="Numeric" Completed="OnVeresiyeHareketKaydetClicked" />
+                    </Border>
+
+                    <Border BackgroundColor="#222731" Stroke="#2E3542" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="8,2">
+                        <Entry x:Name="EntryVeresiyeNot" Placeholder="Açıklama (opsiyonel, örn: Ekmek / Poğaça)" PlaceholderColor="#6B7485" TextColor="#F5F7FA" BackgroundColor="Transparent" />
+                    </Border>
+
+                    <Grid ColumnDefinitions="*, *" ColumnSpacing="10">
+                        <Button Grid.Column="0" Text="İptal" BackgroundColor="#262C36" TextColor="#D0D7E2" HeightRequest="46" Padding="10,0" CornerRadius="12" HorizontalOptions="Fill" Clicked="OnVeresiyeHareketIptalClicked" />
+                        <Button Grid.Column="1" Text="Kaydet" BackgroundColor="#2E7D32" TextColor="#FFFFFF" FontAttributes="Bold" HeightRequest="46" Padding="10,0" CornerRadius="12" HorizontalOptions="Fill" Clicked="OnVeresiyeHareketKaydetClicked" />
                     </Grid>
                 </VerticalStackLayout>
             </Border>

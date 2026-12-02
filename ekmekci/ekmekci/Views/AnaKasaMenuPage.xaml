@@ -115,6 +115,29 @@
                 </Grid>
             </Border>
 
+            <!-- 4B. VERESİYE DEFTERİ -->
+            <Border BackgroundColor="#191C22"
+                    Stroke="#2A2F3A"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="16,14"
+                    MinimumHeightRequest="74">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnVeresiyeClicked" />
+                    <PointerGestureRecognizer PointerEntered="OnKartHoverGirdi" PointerExited="OnKartHoverCikti" />
+                </Border.GestureRecognizers>
+                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="14" VerticalOptions="Center">
+                    <Border Grid.Column="0" WidthRequest="44" HeightRequest="44" BackgroundColor="#2C2136" StrokeThickness="0" StrokeShape="RoundRectangle 12" VerticalOptions="Center">
+                        <Label Text="📒" FontSize="20" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                        <Label Text="Veresiye Defteri" TextColor="#F5F7FA" FontSize="16" FontAttributes="Bold" />
+                        <Label Text="Kişi bazlı veresiye borç ekleme ve ödeme takibi" TextColor="#9AA3B2" FontSize="12.5" />
+                    </VerticalStackLayout>
+                    <Label Grid.Column="2" Text="›" TextColor="#6B7485" FontSize="24" VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
             <!-- 5. KASA KONTROL -->
             <Border BackgroundColor="#191C22"
                     Stroke="#2A2F3A"

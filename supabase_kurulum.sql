@@ -262,6 +262,27 @@ create table if not exists public.gider_kaydi (
     guncellenme_tarihi timestamptz not null default now()
 );
 
+create table if not exists public.veresiye_kisi (
+    sync_id text primary key,
+    isletme_id text not null references public.isletmeler(isletme_id) on delete cascade,
+    ad text not null,
+    onceki_borc numeric not null default 0,
+    not_metni text not null default '',
+    aktif_mi boolean not null default true,
+    guncellenme_tarihi timestamptz not null default now()
+);
+
+create table if not exists public.veresiye_hareket (
+    sync_id text primary key,
+    isletme_id text not null references public.isletmeler(isletme_id) on delete cascade,
+    tarih text not null,
+    veresiye_kisi_sync_id text not null,
+    tur text not null default 'Borç',
+    tutar numeric not null default 0,
+    not_metni text not null default '',
+    guncellenme_tarihi timestamptz not null default now()
+);
+
 -- İndeksler
 create index if not exists idx_silinen_isletme on public.silinen_kayitlar(isletme_id);
 create index if not exists idx_urun_cesidi_isletme on public.urun_cesidi(isletme_id);
@@ -279,6 +300,8 @@ create index if not exists idx_gelen_urun_isletme on public.gelen_urun_kayit(isl
 create index if not exists idx_tedarikci_odeme_isletme on public.tedarikci_odeme(isletme_id);
 create index if not exists idx_calisan_odeme_isletme on public.calisan_odeme(isletme_id);
 create index if not exists idx_gider_kaydi_isletme on public.gider_kaydi(isletme_id);
+create index if not exists idx_veresiye_kisi_isletme on public.veresiye_kisi(isletme_id);
+create index if not exists idx_veresiye_hareket_isletme on public.veresiye_hareket(isletme_id);
 
 -- =========================================================================
 -- 5. GÜVENLİ TOKEN DOĞRULAMA YARDIMCI FONKSİYONLARI (SECURITY DEFINER)
@@ -584,7 +607,8 @@ begin
     foreach t in array array[
         'gunluk_kasa_gelir', 'kasa_urun_cesidi', 'kasa_urun', 'tedarikci',
         'tedarikci_urun_ayar', 'tedarikci_fiyat_gecmisi', 'gelen_urun_kayit',
-        'tedarikci_odeme', 'calisan', 'calisan_odeme', 'gider_kategorisi', 'gider_kaydi'
+        'tedarikci_odeme', 'calisan', 'calisan_odeme', 'gider_kategorisi', 'gider_kaydi',
+        'veresiye_kisi', 'veresiye_hareket'
     ] loop
         execute format('alter table public.%I enable row level security;', t);
         execute format('drop policy if exists "ekmekci_patron_erisim" on public.%I;', t);
