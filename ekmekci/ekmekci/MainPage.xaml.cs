@@ -13,6 +13,12 @@ public partial class MainPage : ContentPage
     public MainPage()
     {
         InitializeComponent();
+        if (GuncellemeService.TestKlonuMu)
+        {
+            Title = "Ekmekçi TEST";
+            KartTestModu.IsVisible = true;
+            LblTestModu.Text = $"TEST KLONU (v{GuncellemeService.MevcutSurumAdi})  •  Kanal: {GuncellemeService.PlatformKodu}";
+        }
         TarihiGuncelle();
     }
 
@@ -33,13 +39,18 @@ public partial class MainPage : ContentPage
             return;
         }
 
-        bool patronMu = ayar.Rol == "Patron";
+        bool patronMu = ayar.PatronMu;
+        bool kasiyerMu = ayar.KasiyerMu;
         LblIsletmeRol.Text = patronMu
             ? $"{ayar.FirinAdi.ToUpper(TrKultur)}  •  PATRON"
-            : $"{ayar.FirinAdi.ToUpper(TrKultur)}  •  SERVİSÇİ ({ayar.KullaniciAdi})";
+            : kasiyerMu
+                ? $"{ayar.FirinAdi.ToUpper(TrKultur)}  •  KASİYER ({ayar.KullaniciAdi})"
+                : $"{ayar.FirinAdi.ToUpper(TrKultur)}  •  SERVİSÇİ ({ayar.KullaniciAdi})";
 
-        // Servisçi Ana Kasa ve Patron Bildirimlerini kesinlikle görmez
-        KartAnaKasa.IsVisible = patronMu;
+        // Rol bazlı ana ekran görünürlüğü
+        KartAnaKasa.IsVisible = patronMu || kasiyerMu;
+        KartServis.IsVisible = patronMu || !kasiyerMu;
+        GridPersonelYonetim.IsVisible = patronMu;
         KartBildirimler.IsVisible = patronMu;
 
         BtnHizliEsitle.Text = ayar.SonEsitlemeTarihi.HasValue
@@ -171,6 +182,12 @@ public partial class MainPage : ContentPage
 
     private async void OnAnaKasaClicked(object? sender, EventArgs e)
         => await GitAsync(sender, nameof(AnaKasaMenuPage));
+
+    private async void OnServisciYonetimClicked(object? sender, EventArgs e)
+        => await GitAsync(sender, $"{nameof(ServisciYetkiPage)}?rol=Servisci");
+
+    private async void OnKasiyerYonetimClicked(object? sender, EventArgs e)
+        => await GitAsync(sender, $"{nameof(ServisciYetkiPage)}?rol=Kasiyer");
 
     private async void OnBildirimlerClicked(object? sender, EventArgs e)
         => await GitAsync(sender, nameof(BildirimlerPage));

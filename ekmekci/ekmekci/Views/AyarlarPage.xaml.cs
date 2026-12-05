@@ -26,7 +26,9 @@ public partial class AyarlarPage : ContentPage
         LblGelenKaydi.Text = $"{bilgi.GelenKaydi:N0} kayıt";
         LblTahsilatKaydi.Text = $"{bilgi.KasaIslemKaydi:N0} işlem";
         LblDbYolu.Text = $"Konum: {DatabaseService.Instance.DbPath}";
-        LblMevcutSurum.Text = $"Mevcut sürüm: v{GuncellemeService.MevcutSurumAdi} (Build {GuncellemeService.MevcutSurumKodu})";
+        LblMevcutSurum.Text = GuncellemeService.TestKlonuMu
+            ? $"Mevcut sürüm: v{GuncellemeService.MevcutSurumAdi} (Build {GuncellemeService.MevcutSurumKodu}) • TEST KLONU ({GuncellemeService.PlatformKodu})"
+            : $"Mevcut sürüm: v{GuncellemeService.MevcutSurumAdi} (Build {GuncellemeService.MevcutSurumKodu})";
 
         var ayar = await DatabaseService.Instance.IsletmeAyarGetirAsync();
         if (ayar != null)
@@ -37,8 +39,10 @@ public partial class AyarlarPage : ContentPage
             KartBakim.IsVisible = patronMu;
 
             LblOturumBilgi.Text = patronMu
-                ? $"{ayar.FirinAdi} • Patron (Servis Kodu: {ayar.ServisKodu})"
-                : $"{ayar.FirinAdi} • Servisçi ({ayar.KullaniciAdi})";
+                ? $"{ayar.FirinAdi} • Patron"
+                : ayar.KasiyerMu
+                    ? $"{ayar.FirinAdi} • Kasiyer ({ayar.KullaniciAdi})"
+                    : $"{ayar.FirinAdi} • Servisçi ({ayar.KullaniciAdi})";
 
             if (ayar.SonEsitlemeTarihi.HasValue)
             {
@@ -288,6 +292,8 @@ public partial class AyarlarPage : ContentPage
             "İptal");
         if (!onay) return;
 
+        var mevcutAyar = await DatabaseService.Instance.IsletmeAyarGetirAsync();
+        await SupabaseSyncService.Instance.PersonelCikisRpcAsync(mevcutAyar);
         await DatabaseService.Instance.OturumKapatVeTemizleAsync();
         await Shell.Current.GoToAsync("//GirisPage");
     }

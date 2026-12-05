@@ -85,8 +85,15 @@ public static class EkstrePaylasim
     public static string CsvHucre(string deger)
     {
         if (string.IsNullOrEmpty(deger)) return "";
-        if (deger.Contains(';') || deger.Contains('"') || deger.Contains('\n') || deger.Contains('\r'))
-            return $"\"{deger.Replace("\"", "\"\"")}\"";
-        return deger;
+        string temiz = deger;
+        // CSV Formül Enjeksiyonu koruması (=, +, @, Tab, CR; veya saf negatif sayı olmayan '-' başlangıcı)
+        char ilk = temiz[0];
+        bool tehlikeliEksi = ilk == '-' && !decimal.TryParse(temiz.Replace('.', ','), System.Globalization.NumberStyles.Number, new System.Globalization.CultureInfo("tr-TR"), out _);
+        if (ilk is '=' or '+' or '@' or '\t' or '\r' || tehlikeliEksi)
+            temiz = "'" + temiz;
+
+        if (temiz.Contains(';') || temiz.Contains('"') || temiz.Contains('\n') || temiz.Contains('\r'))
+            return $"\"{temiz.Replace("\"", "\"\"")}\"";
+        return temiz;
     }
 }

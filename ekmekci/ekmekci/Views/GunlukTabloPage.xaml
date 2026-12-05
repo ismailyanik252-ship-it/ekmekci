@@ -150,39 +150,59 @@
                     </Border>
 
                     <!-- Sadece Tahsilat (Alınan) girişinde: Aynı gün hem Nakit hem IBAN girilebilir -->
-                    <Grid x:Name="OdemeTipiPanel"
-                          ColumnDefinitions="*, *"
-                          ColumnSpacing="10"
-                          IsVisible="False">
-                        <VerticalStackLayout Grid.Column="0" Spacing="4">
-                            <Label Text="Nakit (₺)" TextColor="#81C784" FontSize="12" FontAttributes="Bold" HorizontalTextAlignment="Center" />
-                            <Border BackgroundColor="#222731" Stroke="#2E7D32" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="8,2">
-                                <Entry x:Name="EntryTahsilatNakit"
-                                       Placeholder="0"
-                                       PlaceholderColor="#6B7485"
-                                       TextColor="#F5F7FA"
-                                       BackgroundColor="Transparent"
-                                       FontSize="18"
-                                       HorizontalTextAlignment="Center"
-                                       Keyboard="Numeric"
-                                       Completed="OnGirisKaydetClicked" />
-                            </Border>
-                        </VerticalStackLayout>
-                        <VerticalStackLayout Grid.Column="1" Spacing="4">
-                            <Label Text="IBAN (₺)" TextColor="#90CAF9" FontSize="12" FontAttributes="Bold" HorizontalTextAlignment="Center" />
-                            <Border BackgroundColor="#222731" Stroke="#1976D2" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="8,2">
-                                <Entry x:Name="EntryTahsilatIban"
-                                       Placeholder="0"
-                                       PlaceholderColor="#6B7485"
-                                       TextColor="#F5F7FA"
-                                       BackgroundColor="Transparent"
-                                       FontSize="18"
-                                       HorizontalTextAlignment="Center"
-                                       Keyboard="Numeric"
-                                       Completed="OnGirisKaydetClicked" />
-                            </Border>
-                        </VerticalStackLayout>
-                    </Grid>
+                    <VerticalStackLayout x:Name="OdemeTipiPanel" Spacing="10" IsVisible="False">
+                        <Label x:Name="LblTahsilatHesapBilgi"
+                               Text=""
+                               TextColor="#FFCC80"
+                               FontSize="12"
+                               HorizontalTextAlignment="Center" />
+
+                        <Grid ColumnDefinitions="*, *" ColumnSpacing="10">
+                            <VerticalStackLayout Grid.Column="0" Spacing="4">
+                                <Label Text="Nakit (₺)" TextColor="#81C784" FontSize="12" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+                                <Border BackgroundColor="#222731" Stroke="#2E7D32" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="8,2">
+                                    <Entry x:Name="EntryTahsilatNakit"
+                                           Placeholder="0"
+                                           PlaceholderColor="#6B7485"
+                                           TextColor="#F5F7FA"
+                                           BackgroundColor="Transparent"
+                                           FontSize="18"
+                                           HorizontalTextAlignment="Center"
+                                           Keyboard="Numeric"
+                                           TextChanged="OnTahsilatMetinDegisti"
+                                           Completed="OnGirisKaydetClicked" />
+                                </Border>
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                <Label Text="IBAN (₺)" TextColor="#90CAF9" FontSize="12" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+                                <Border BackgroundColor="#222731" Stroke="#1976D2" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="8,2">
+                                    <Entry x:Name="EntryTahsilatIban"
+                                           Placeholder="0"
+                                           PlaceholderColor="#6B7485"
+                                           TextColor="#F5F7FA"
+                                           BackgroundColor="Transparent"
+                                           FontSize="18"
+                                           HorizontalTextAlignment="Center"
+                                           Keyboard="Numeric"
+                                           TextChanged="OnTahsilatMetinDegisti"
+                                           Completed="OnGirisKaydetClicked" />
+                                </Border>
+                            </VerticalStackLayout>
+                        </Grid>
+
+                        <!-- Küsürat Silerek Kaydet (≤ 5 ₺ farkta soluk halden canlı hale gelir) -->
+                        <Button x:Name="BtnKusuratSilKaydet"
+                                Text="Küsüratı Sil &amp; Kaydet (fark ≤ 5 ₺)"
+                                BackgroundColor="#2A2F3A"
+                                TextColor="#FFFFFF"
+                                Opacity="0.35"
+                                IsEnabled="False"
+                                FontSize="13.5"
+                                FontAttributes="Bold"
+                                HeightRequest="44"
+                                CornerRadius="12"
+                                Clicked="OnKusuratSilKaydetClicked" />
+                    </VerticalStackLayout>
 
                     <Grid ColumnDefinitions="*, *" ColumnSpacing="10" Margin="0,4,0,0">
                         <Button Grid.Column="0"

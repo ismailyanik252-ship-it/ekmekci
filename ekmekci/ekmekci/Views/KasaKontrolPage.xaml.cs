@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using ekmekci.Helpers;
 using ekmekci.Models;
@@ -31,7 +31,8 @@ public partial class KasaKontrolPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (!await DatabaseService.Instance.PatronMuAsync())
+        var ayar = await DatabaseService.Instance.IsletmeAyarGetirAsync();
+        if (ayar == null || (!ayar.PatronMu && !(ayar.KasiyerMu && ayar.YetkiKasaKontrol)))
         {
             await Shell.Current.GoToAsync("//MainPage");
             return;
@@ -307,7 +308,7 @@ public partial class KasaKontrolPage : ContentPage
                 ? "N+İ"
                 : (servisIban > 0 ? "IBAN" : "Nakit");
             string servisDetay = servisNakit > 0 && servisIban > 0
-                ? $"{dukkanSayisi} dükkan (N: {servisNakit:N0} • İ: {servisIban:N0})"
+                ? $"{dukkanSayisi} dükkan (N: {ParaFormat.Sayi(servisNakit)} • İ: {ParaFormat.Sayi(servisIban)})"
                 : $"{dukkanSayisi} dükkan tahsilatı";
             satirlar.Add((true, "Servis Geliri", servisDetay, servisTip, servisToplam));
         }
@@ -344,11 +345,11 @@ public partial class KasaKontrolPage : ContentPage
         decimal netNakit = nakitGelir - nakitGider;
         decimal genelNet = topGelir - topGider;
 
-        OzetKartEkle("Toplam Gelir", $"{topGelir:N0} ₺", "#81C784");
-        OzetKartEkle("Toplam Gider", $"{topGider:N0} ₺", "#F28B82");
-        OzetKartEkle("Nakit Gelir / Çıkış", $"{nakitGelir:N0} / {nakitGider:N0} ₺", "#90CAF9");
-        OzetKartEkle("Gün Sonu Net Nakit", $"{netNakit:N0} ₺", netNakit >= 0 ? "#A5D6A7" : "#F28B82");
-        OzetKartEkle("Günlük Genel Net", $"{genelNet:N0} ₺", genelNet >= 0 ? "#FFCC80" : "#F28B82");
+        OzetKartEkle("Toplam Gelir", $"{ParaFormat.Sayi(topGelir)} ₺", "#81C784");
+        OzetKartEkle("Toplam Gider", $"{ParaFormat.Sayi(topGider)} ₺", "#F28B82");
+        OzetKartEkle("Nakit Gelir / Çıkış", $"{ParaFormat.Sayi(nakitGelir)} / {ParaFormat.Sayi(nakitGider)} ₺", "#90CAF9");
+        OzetKartEkle("Gün Sonu Net Nakit", $"{ParaFormat.Sayi(netNakit)} ₺", netNakit >= 0 ? "#A5D6A7" : "#F28B82");
+        OzetKartEkle("Günlük Genel Net", $"{ParaFormat.Sayi(genelNet)} ₺", genelNet >= 0 ? "#FFCC80" : "#F28B82");
 
         if (satirlar.Count == 0)
         {
@@ -376,7 +377,7 @@ public partial class KasaKontrolPage : ContentPage
             HucreEkle(s.Grup, r, 1, bg, Color.FromArgb("#F5F7FA"), FontAttributes.Bold);
             HucreEkle(s.Detay, r, 2, bg, Color.FromArgb("#D0D7E2"));
             HucreEkle(s.OdemeTipi, r, 3, bg, tipRenk, FontAttributes.Bold);
-            HucreEkle($"{(s.GelirMi ? "+" : "-")}{s.Tutar:N0} ₺", r, 4, bg, turRenk, FontAttributes.Bold);
+            HucreEkle($"{(s.GelirMi ? "+" : "-")}{ParaFormat.Sayi(s.Tutar)} ₺", r, 4, bg, turRenk, FontAttributes.Bold);
         }
 
         int rGelir = satirlar.Count + 1;
@@ -384,22 +385,22 @@ public partial class KasaKontrolPage : ContentPage
         HucreEkle("Günlük Toplam Gelir", rGelir, 1, "#1B4326", Colors.White, FontAttributes.Bold);
         HucreEkle($"{satirlar.Count(x => x.GelirMi)} gelir kalemi", rGelir, 2, "#1B4326", Color.FromArgb("#A5D6A7"));
         HucreEkle("—", rGelir, 3, "#1B4326", Color.FromArgb("#A5D6A7"));
-        HucreEkle($"+{topGelir:N0} ₺", rGelir, 4, "#1B4326", Colors.White, FontAttributes.Bold);
+        HucreEkle($"+{ParaFormat.Sayi(topGelir)} ₺", rGelir, 4, "#1B4326", Colors.White, FontAttributes.Bold);
 
         int rGider = satirlar.Count + 2;
         HucreEkle("TOPLAM", rGider, 0, "#4B2228", Colors.White, FontAttributes.Bold);
         HucreEkle("Günlük Toplam Gider", rGider, 1, "#4B2228", Colors.White, FontAttributes.Bold);
         HucreEkle($"{satirlar.Count(x => !x.GelirMi)} gider kalemi", rGider, 2, "#4B2228", Color.FromArgb("#F28B82"));
         HucreEkle("—", rGider, 3, "#4B2228", Color.FromArgb("#F28B82"));
-        HucreEkle($"-{topGider:N0} ₺", rGider, 4, "#4B2228", Colors.White, FontAttributes.Bold);
+        HucreEkle($"-{ParaFormat.Sayi(topGider)} ₺", rGider, 4, "#4B2228", Colors.White, FontAttributes.Bold);
 
         int rNet = satirlar.Count + 3;
         string netBg = genelNet >= 0 ? "#1D2F47" : "#4B2228";
         HucreEkle("NET", rNet, 0, netBg, Colors.White, FontAttributes.Bold);
         HucreEkle("Günlük Net Bakiye", rNet, 1, netBg, Colors.White, FontAttributes.Bold);
-        HucreEkle($"Net Nakit: {netNakit:N0} ₺", rNet, 2, netBg, Color.FromArgb("#FFCC80"), FontAttributes.Bold);
+        HucreEkle($"Net Nakit: {ParaFormat.Sayi(netNakit)} ₺", rNet, 2, netBg, Color.FromArgb("#FFCC80"), FontAttributes.Bold);
         HucreEkle("—", rNet, 3, netBg, Color.FromArgb("#9AA3B2"));
-        HucreEkle($"{genelNet:N0} ₺", rNet, 4, netBg, Color.FromArgb("#FFCC80"), FontAttributes.Bold);
+        HucreEkle($"{ParaFormat.Sayi(genelNet)} ₺", rNet, 4, netBg, Color.FromArgb("#FFCC80"), FontAttributes.Bold);
     }
 
     // =========================================================================
@@ -437,12 +438,12 @@ public partial class KasaKontrolPage : ContentPage
         decimal aySonuKasaDevri = topServisNakit + topTezgahNakit - topNakitCikis;
         decimal aylikGenelNet = (topServisNakit + topTezgahNakit + topPos + topIbanGelir) - (topNakitCikis + topIbanCikis);
 
-        OzetKartEkle("Aylık Nakit Gelir", $"{(topServisNakit + topTezgahNakit):N0} ₺", "#81C784");
-        OzetKartEkle("Aylık POS", $"{topPos:N0} ₺", "#4FC3F7");
-        OzetKartEkle("Aylık IBAN", $"{topIbanGelir:N0} ₺", "#90CAF9");
-        OzetKartEkle("Nakit Çıkış", $"{topNakitCikis:N0} ₺", "#F28B82");
-        OzetKartEkle("Ay İçi Kasa Devri", $"{aySonuKasaDevri:N0} ₺", aySonuKasaDevri >= 0 ? "#A5D6A7" : "#F28B82");
-        OzetKartEkle("Aylık Genel Net", $"{aylikGenelNet:N0} ₺", aylikGenelNet >= 0 ? "#FFCC80" : "#F28B82");
+        OzetKartEkle("Aylık Nakit Gelir", $"{ParaFormat.Sayi((topServisNakit + topTezgahNakit))} ₺", "#81C784");
+        OzetKartEkle("Aylık POS", $"{ParaFormat.Sayi(topPos)} ₺", "#4FC3F7");
+        OzetKartEkle("Aylık IBAN", $"{ParaFormat.Sayi(topIbanGelir)} ₺", "#90CAF9");
+        OzetKartEkle("Nakit Çıkış", $"{ParaFormat.Sayi(topNakitCikis)} ₺", "#F28B82");
+        OzetKartEkle("Ay İçi Kasa Devri", $"{ParaFormat.Sayi(aySonuKasaDevri)} ₺", aySonuKasaDevri >= 0 ? "#A5D6A7" : "#F28B82");
+        OzetKartEkle("Aylık Genel Net", $"{ParaFormat.Sayi(aylikGenelNet)} ₺", aylikGenelNet >= 0 ? "#FFCC80" : "#F28B82");
 
         int[] genislikler = { 78, 92, 92, 85, 85, 92, 95, 102 };
         string[] basliklar = { "Tarih", "Servis N.", "Tezgah N.", "POS", "IBAN", "N. Çıkış", "Gün Net N.", "Kasa Devri" };
@@ -469,24 +470,24 @@ public partial class KasaKontrolPage : ContentPage
 
             Color soluk = Color.FromArgb("#5C6475");
             HucreEkle(gEtiket, gun, 0, "#191C22", Color.FromArgb("#F5F7FA"), FontAttributes.Bold);
-            HucreEkle(sNakit > 0 ? $"{sNakit:N0}" : "—", gun, 1, "#15181E", sNakit > 0 ? Color.FromArgb("#90CAF9") : soluk);
-            HucreEkle(tNakit > 0 ? $"{tNakit:N0}" : "—", gun, 2, "#15181E", tNakit > 0 ? Color.FromArgb("#81C784") : soluk);
-            HucreEkle(pos > 0 ? $"{pos:N0}" : "—", gun, 3, "#15181E", pos > 0 ? Color.FromArgb("#4FC3F7") : soluk);
-            HucreEkle(iban > 0 ? $"{iban:N0}" : "—", gun, 4, "#15181E", iban > 0 ? Color.FromArgb("#90CAF9") : soluk);
-            HucreEkle(nCikis > 0 ? $"{nCikis:N0}" : "—", gun, 5, "#15181E", nCikis > 0 ? Color.FromArgb("#F28B82") : soluk);
-            HucreEkle(gunNetNakit != 0 ? $"{gunNetNakit:N0} ₺" : "—", gun, 6, "#191C22", gunNetNakit >= 0 ? Color.FromArgb("#81C784") : Color.FromArgb("#F28B82"), FontAttributes.Bold);
-            HucreEkle($"{yuruyenKasa:N0} ₺", gun, 7, "#152B1E", yuruyenKasa >= 0 ? Color.FromArgb("#A5D6A7") : Color.FromArgb("#F28B82"), FontAttributes.Bold);
+            HucreEkle(sNakit > 0 ? $"{ParaFormat.Sayi(sNakit)}" : "—", gun, 1, "#15181E", sNakit > 0 ? Color.FromArgb("#90CAF9") : soluk);
+            HucreEkle(tNakit > 0 ? $"{ParaFormat.Sayi(tNakit)}" : "—", gun, 2, "#15181E", tNakit > 0 ? Color.FromArgb("#81C784") : soluk);
+            HucreEkle(pos > 0 ? $"{ParaFormat.Sayi(pos)}" : "—", gun, 3, "#15181E", pos > 0 ? Color.FromArgb("#4FC3F7") : soluk);
+            HucreEkle(iban > 0 ? $"{ParaFormat.Sayi(iban)}" : "—", gun, 4, "#15181E", iban > 0 ? Color.FromArgb("#90CAF9") : soluk);
+            HucreEkle(nCikis > 0 ? $"{ParaFormat.Sayi(nCikis)}" : "—", gun, 5, "#15181E", nCikis > 0 ? Color.FromArgb("#F28B82") : soluk);
+            HucreEkle(gunNetNakit != 0 ? $"{ParaFormat.Sayi(gunNetNakit)} ₺" : "—", gun, 6, "#191C22", gunNetNakit >= 0 ? Color.FromArgb("#81C784") : Color.FromArgb("#F28B82"), FontAttributes.Bold);
+            HucreEkle($"{ParaFormat.Sayi(yuruyenKasa)} ₺", gun, 7, "#152B1E", yuruyenKasa >= 0 ? Color.FromArgb("#A5D6A7") : Color.FromArgb("#F28B82"), FontAttributes.Bold);
         }
 
         int topRow = sonGun + 1;
         HucreEkle("AYLIK TOP.", topRow, 0, "#1E2430", Colors.White, FontAttributes.Bold);
-        HucreEkle($"{topServisNakit:N0}", topRow, 1, "#1D2F47", Color.FromArgb("#90CAF9"), FontAttributes.Bold);
-        HucreEkle($"{topTezgahNakit:N0}", topRow, 2, "#1D2F47", Color.FromArgb("#81C784"), FontAttributes.Bold);
-        HucreEkle($"{topPos:N0}", topRow, 3, "#1D2F47", Color.FromArgb("#4FC3F7"), FontAttributes.Bold);
-        HucreEkle($"{topIbanGelir:N0}", topRow, 4, "#1D2F47", Color.FromArgb("#90CAF9"), FontAttributes.Bold);
-        HucreEkle($"{topNakitCikis:N0}", topRow, 5, "#4B2228", Colors.White, FontAttributes.Bold);
-        HucreEkle($"{(topServisNakit + topTezgahNakit - topNakitCikis):N0} ₺", topRow, 6, "#1E2430", Colors.White, FontAttributes.Bold);
-        HucreEkle($"{aySonuKasaDevri:N0} ₺", topRow, 7, "#1B4326", Colors.White, FontAttributes.Bold);
+        HucreEkle($"{ParaFormat.Sayi(topServisNakit)}", topRow, 1, "#1D2F47", Color.FromArgb("#90CAF9"), FontAttributes.Bold);
+        HucreEkle($"{ParaFormat.Sayi(topTezgahNakit)}", topRow, 2, "#1D2F47", Color.FromArgb("#81C784"), FontAttributes.Bold);
+        HucreEkle($"{ParaFormat.Sayi(topPos)}", topRow, 3, "#1D2F47", Color.FromArgb("#4FC3F7"), FontAttributes.Bold);
+        HucreEkle($"{ParaFormat.Sayi(topIbanGelir)}", topRow, 4, "#1D2F47", Color.FromArgb("#90CAF9"), FontAttributes.Bold);
+        HucreEkle($"{ParaFormat.Sayi(topNakitCikis)}", topRow, 5, "#4B2228", Colors.White, FontAttributes.Bold);
+        HucreEkle($"{ParaFormat.Sayi((topServisNakit + topTezgahNakit - topNakitCikis))} ₺", topRow, 6, "#1E2430", Colors.White, FontAttributes.Bold);
+        HucreEkle($"{ParaFormat.Sayi(aySonuKasaDevri)} ₺", topRow, 7, "#1B4326", Colors.White, FontAttributes.Bold);
     }
 
     // =========================================================================
@@ -560,9 +561,9 @@ public partial class KasaKontrolPage : ContentPage
 
             OzetKartEkle("Harcama Günü", $"{harcamaGunSayisi} gün", "#90CAF9");
             OzetKartEkle("Kayıt Sayısı", $"{kalemler.Count} kayıt", "#B0BEC5");
-            OzetKartEkle("Nakit", $"{detNakit:N0} ₺", "#F28B82");
-            OzetKartEkle("IBAN", $"{detIban:N0} ₺", "#90CAF9");
-            OzetKartEkle("Aylık Toplam", $"{detToplam:N0} ₺", "#FFCC80");
+            OzetKartEkle("Nakit", $"{ParaFormat.Sayi(detNakit)} ₺", "#F28B82");
+            OzetKartEkle("IBAN", $"{ParaFormat.Sayi(detIban)} ₺", "#90CAF9");
+            OzetKartEkle("Aylık Toplam", $"{ParaFormat.Sayi(detToplam)} ₺", "#FFCC80");
 
             int sonGun = ayGunSayisi;
             if (seciliAy.Year == DateTime.Today.Year && seciliAy.Month == DateTime.Today.Month)
@@ -600,18 +601,18 @@ public partial class KasaKontrolPage : ContentPage
                 HucreEkle(gEtiket, gun, 0, satirBg, harcamaVar ? Color.FromArgb("#F5F7FA") : Color.FromArgb("#9AA3B2"), FontAttributes.Bold);
                 HucreEkle(harcamaVar ? gunKalemleri.Count.ToString() : "—", gun, 1, satirBg, harcamaVar ? Color.FromArgb("#FFCC80") : soluk);
                 HucreEkle(detayMetin, gun, 2, satirBg, harcamaVar ? Color.FromArgb("#F5F7FA") : soluk);
-                HucreEkle(gNakit > 0 ? $"{gNakit:N0} ₺" : "—", gun, 3, satirBg, gNakit > 0 ? Color.FromArgb("#F28B82") : soluk, FontAttributes.Bold);
-                HucreEkle(gIban > 0 ? $"{gIban:N0} ₺" : "—", gun, 4, satirBg, gIban > 0 ? Color.FromArgb("#90CAF9") : soluk, FontAttributes.Bold);
-                HucreEkle(gToplam > 0 ? $"{gToplam:N0} ₺" : "—", gun, 5, satirBg, gToplam > 0 ? Color.FromArgb("#FFCC80") : soluk, FontAttributes.Bold);
+                HucreEkle(gNakit > 0 ? $"{ParaFormat.Sayi(gNakit)} ₺" : "—", gun, 3, satirBg, gNakit > 0 ? Color.FromArgb("#F28B82") : soluk, FontAttributes.Bold);
+                HucreEkle(gIban > 0 ? $"{ParaFormat.Sayi(gIban)} ₺" : "—", gun, 4, satirBg, gIban > 0 ? Color.FromArgb("#90CAF9") : soluk, FontAttributes.Bold);
+                HucreEkle(gToplam > 0 ? $"{ParaFormat.Sayi(gToplam)} ₺" : "—", gun, 5, satirBg, gToplam > 0 ? Color.FromArgb("#FFCC80") : soluk, FontAttributes.Bold);
             }
 
             int detTopRow = sonGun + 1;
             HucreEkle("AYLIK TOP.", detTopRow, 0, "#1E2430", Colors.White, FontAttributes.Bold);
             HucreEkle(kalemler.Count.ToString(), detTopRow, 1, "#1D2F47", Colors.White, FontAttributes.Bold);
             HucreEkle($"{harcamaGunSayisi} günde harcama", detTopRow, 2, "#1E2430", Color.FromArgb("#9AA3B2"), FontAttributes.Bold);
-            HucreEkle($"{detNakit:N0} ₺", detTopRow, 3, "#4B2228", Colors.White, FontAttributes.Bold);
-            HucreEkle($"{detIban:N0} ₺", detTopRow, 4, "#1D2F47", Color.FromArgb("#90CAF9"), FontAttributes.Bold);
-            HucreEkle($"{detToplam:N0} ₺", detTopRow, 5, "#4B2228", Color.FromArgb("#FFCC80"), FontAttributes.Bold);
+            HucreEkle($"{ParaFormat.Sayi(detNakit)} ₺", detTopRow, 3, "#4B2228", Colors.White, FontAttributes.Bold);
+            HucreEkle($"{ParaFormat.Sayi(detIban)} ₺", detTopRow, 4, "#1D2F47", Color.FromArgb("#90CAF9"), FontAttributes.Bold);
+            HucreEkle($"{ParaFormat.Sayi(detToplam)} ₺", detTopRow, 5, "#4B2228", Color.FromArgb("#FFCC80"), FontAttributes.Bold);
             return;
         }
 
@@ -655,9 +656,9 @@ public partial class KasaKontrolPage : ContentPage
         decimal topIban = satirlar.Sum(x => x.Iban);
         decimal topGenel = topNakit + topIban;
 
-        OzetKartEkle("Nakit Çıkış", $"{topNakit:N0} ₺", "#F28B82");
-        OzetKartEkle("IBAN Çıkış", $"{topIban:N0} ₺", "#90CAF9");
-        OzetKartEkle("Aylık Toplam Çıkış", $"{topGenel:N0} ₺", "#FFCC80");
+        OzetKartEkle("Nakit Çıkış", $"{ParaFormat.Sayi(topNakit)} ₺", "#F28B82");
+        OzetKartEkle("IBAN Çıkış", $"{ParaFormat.Sayi(topIban)} ₺", "#90CAF9");
+        OzetKartEkle("Aylık Toplam Çıkış", $"{ParaFormat.Sayi(topGenel)} ₺", "#FFCC80");
 
         if (satirlar.Count == 0)
         {
@@ -700,17 +701,17 @@ public partial class KasaKontrolPage : ContentPage
             RaporGrid.Add(grupBorder, 0, r);
 
             HucreEkle(s.Kayit.ToString(), r, 1, "#15181E", Color.FromArgb("#9AA3B2"));
-            HucreEkle($"{s.Nakit:N0} ₺", r, 2, "#15181E", Color.FromArgb("#F28B82"));
-            HucreEkle($"{s.Iban:N0} ₺", r, 3, "#15181E", Color.FromArgb("#90CAF9"));
-            HucreEkle($"{(s.Nakit + s.Iban):N0} ₺", r, 4, "#3D1C22", Color.FromArgb("#FFCC80"), FontAttributes.Bold);
+            HucreEkle($"{ParaFormat.Sayi(s.Nakit)} ₺", r, 2, "#15181E", Color.FromArgb("#F28B82"));
+            HucreEkle($"{ParaFormat.Sayi(s.Iban)} ₺", r, 3, "#15181E", Color.FromArgb("#90CAF9"));
+            HucreEkle($"{ParaFormat.Sayi((s.Nakit + s.Iban))} ₺", r, 4, "#3D1C22", Color.FromArgb("#FFCC80"), FontAttributes.Bold);
         }
 
         int topRow = satirlar.Count + 1;
         HucreEkle("AYLIK TOPLAM", topRow, 0, "#1E2430", Colors.White, FontAttributes.Bold);
         HucreEkle(satirlar.Sum(x => x.Kayit).ToString(), topRow, 1, "#1D2F47", Colors.White, FontAttributes.Bold);
-        HucreEkle($"{topNakit:N0} ₺", topRow, 2, "#4B2228", Colors.White, FontAttributes.Bold);
-        HucreEkle($"{topIban:N0} ₺", topRow, 3, "#1D2F47", Color.FromArgb("#90CAF9"), FontAttributes.Bold);
-        HucreEkle($"{topGenel:N0} ₺", topRow, 4, "#4B2228", Color.FromArgb("#FFCC80"), FontAttributes.Bold);
+        HucreEkle($"{ParaFormat.Sayi(topNakit)} ₺", topRow, 2, "#4B2228", Colors.White, FontAttributes.Bold);
+        HucreEkle($"{ParaFormat.Sayi(topIban)} ₺", topRow, 3, "#1D2F47", Color.FromArgb("#90CAF9"), FontAttributes.Bold);
+        HucreEkle($"{ParaFormat.Sayi(topGenel)} ₺", topRow, 4, "#4B2228", Color.FromArgb("#FFCC80"), FontAttributes.Bold);
     }
 
     // =========================================================================
@@ -766,12 +767,15 @@ public partial class KasaKontrolPage : ContentPage
 
             decimal aylikTutarToplam = aylikGelenler.Sum(g => (g.GelenAdet - g.IadeAdet) * g.BirimFiyat);
             decimal aylikOdenenToplam = aylikOdemeler.Sum(o => o.Tutar);
-            decimal donemSonuBorc = ayBasiDevir + aylikTutarToplam - aylikOdenenToplam;
+            decimal aylikKusuratToplam = aylikOdemeler.Sum(o => o.KusuratSilinen);
+            decimal donemSonuBorc = ayBasiDevir + aylikTutarToplam - (aylikOdenenToplam + aylikKusuratToplam);
 
-            OzetKartEkle("Ay Başı Devir", $"{ayBasiDevir:N0} ₺", "#B0BEC5");
-            OzetKartEkle("Aylık Alım", $"{aylikTutarToplam:N0} ₺", "#90CAF9");
-            OzetKartEkle("Aylık Ödenen", $"{aylikOdenenToplam:N0} ₺", "#81C784");
-            OzetKartEkle("Dönem Sonu Borç", $"{donemSonuBorc:N0} ₺", donemSonuBorc > 0 ? "#F28B82" : "#81C784");
+            OzetKartEkle("Ay Başı Devir", $"{ParaFormat.Sayi(ayBasiDevir)} ₺", "#B0BEC5");
+            OzetKartEkle("Aylık Alım", $"{ParaFormat.Sayi(aylikTutarToplam)} ₺", "#90CAF9");
+            OzetKartEkle("Aylık Ödenen", $"{ParaFormat.Sayi(aylikOdenenToplam)} ₺", "#81C784");
+            if (aylikKusuratToplam > 0)
+                OzetKartEkle("Küsürat Silinen", $"{ParaFormat.Sayi(aylikKusuratToplam)} ₺", "#FFCC80");
+            OzetKartEkle("Dönem Sonu Borç", $"{ParaFormat.Sayi(donemSonuBorc)} ₺", donemSonuBorc > 0 ? "#F28B82" : "#81C784");
             OzetKartEkle("Renk Kodu", "Yeşil: Ödeme | Açık: Borç Sıfır", "#A5D6A7");
 
             var urunIadeVar = gosterilecekUrunler.ToDictionary(
@@ -807,8 +811,10 @@ public partial class KasaKontrolPage : ContentPage
                 decimal gunNakit = gunOdemeleri.Where(o => o.OdemeTipi != "IBAN").Sum(o => o.Tutar);
                 decimal gunIban = gunOdemeleri.Where(o => o.OdemeTipi == "IBAN").Sum(o => o.Tutar);
                 decimal gunOdenen = gunNakit + gunIban;
+                decimal gunKusurat = gunOdemeleri.Sum(o => o.KusuratSilinen);
                 string gunTipEk = (gunNakit > 0, gunIban > 0) switch { (true, true) => " (N+İ)", (false, true) => " (İ)", _ => "" };
-                yuruyenBorc += gunTutar - gunOdenen;
+                if (gunKusurat > 0) gunTipEk += $" (-{ParaFormat.Sayi(gunKusurat)})";
+                yuruyenBorc += gunTutar - (gunOdenen + gunKusurat);
 
                 bool borcSifirlandi = gunOdenen > 0 && yuruyenBorc <= 0;
                 bool odemeYapildi = gunOdenen > 0 && yuruyenBorc > 0;
@@ -841,9 +847,9 @@ public partial class KasaKontrolPage : ContentPage
                         HucreEkle(gelenMetin, r, c++, satirBg, gelen > 0 ? yaziRengi : solukRengi);
                 }
 
-                HucreEkle(gunTutar > 0 ? $"{gunTutar:N0} ₺" : "—", r, c++, satirBg, gunTutar > 0 ? tutarRengi : solukRengi, FontAttributes.Bold);
-                HucreEkle(gunOdenen > 0 ? $"{gunOdenen:N0} ₺{gunTipEk}" : "—", r, c++, satirBg, gunOdenen > 0 ? odenenRengi : solukRengi, FontAttributes.Bold);
-                HucreEkle($"{yuruyenBorc:N0} ₺", r, c, satirBg, borcRengi, FontAttributes.Bold);
+                HucreEkle(gunTutar > 0 ? $"{ParaFormat.Sayi(gunTutar)} ₺" : "—", r, c++, satirBg, gunTutar > 0 ? tutarRengi : solukRengi, FontAttributes.Bold);
+                HucreEkle(gunOdenen > 0 ? $"{ParaFormat.Sayi(gunOdenen)} ₺{gunTipEk}" : "—", r, c++, satirBg, gunOdenen > 0 ? odenenRengi : solukRengi, FontAttributes.Bold);
+                HucreEkle($"{ParaFormat.Sayi(yuruyenBorc)} ₺", r, c, satirBg, borcRengi, FontAttributes.Bold);
             }
 
             int detTopRow = sonGun + 1;
@@ -856,9 +862,9 @@ public partial class KasaKontrolPage : ContentPage
                 else
                     HucreEkle(urunAylikGelen[u.Id].ToString(), detTopRow, tc++, "#1D2F47", Colors.White, FontAttributes.Bold);
             }
-            HucreEkle($"{aylikTutarToplam:N0} ₺", detTopRow, tc++, "#1E2430", Color.FromArgb("#90CAF9"), FontAttributes.Bold);
-            HucreEkle($"{aylikOdenenToplam:N0} ₺", detTopRow, tc++, "#1B4326", Colors.White, FontAttributes.Bold);
-            HucreEkle($"{donemSonuBorc:N0} ₺", detTopRow, tc, "#321E4A", Colors.White, FontAttributes.Bold);
+            HucreEkle($"{ParaFormat.Sayi(aylikTutarToplam)} ₺", detTopRow, tc++, "#1E2430", Color.FromArgb("#90CAF9"), FontAttributes.Bold);
+            HucreEkle($"{ParaFormat.Sayi(aylikOdenenToplam)} ₺", detTopRow, tc++, "#1B4326", Colors.White, FontAttributes.Bold);
+            HucreEkle($"{ParaFormat.Sayi(donemSonuBorc)} ₺", detTopRow, tc, "#321E4A", Colors.White, FontAttributes.Bold);
             return;
         }
 
@@ -906,7 +912,7 @@ public partial class KasaKontrolPage : ContentPage
 
             decimal kalanBorc = ted.DevredenBorc
                                 + tumGelen.Where(g => g.TedarikciId == ted.Id).Sum(x => (x.GelenAdet - x.IadeAdet) * x.BirimFiyat)
-                                - tumOdeme.Where(o => o.TedarikciId == ted.Id).Sum(x => x.Tutar);
+                                - tumOdeme.Where(o => o.TedarikciId == ted.Id).Sum(x => x.CariDusum);
             topKalanBorc += kalanBorc;
 
             var tedAdBorder = new Border
@@ -936,24 +942,24 @@ public partial class KasaKontrolPage : ContentPage
 
             HucreEkle(gelen.ToString(), r, 1, "#15181E", Color.FromArgb("#F5F7FA"));
             HucreEkle(iade.ToString(), r, 2, "#3D1C22", Color.FromArgb("#F28B82"), FontAttributes.Bold);
-            HucreEkle($"{ayTutar:N0} ₺", r, 3, "#15181E", Color.FromArgb("#90CAF9"), FontAttributes.Bold);
-            HucreEkle($"{ayOdeme:N0} ₺", r, 4, "#152B1E", Color.FromArgb("#81C784"), FontAttributes.Bold);
-            HucreEkle($"{kalanBorc:N0} ₺", r, 5, "#191C22", kalanBorc > 0 ? Color.FromArgb("#F28B82") : Color.FromArgb("#81C784"), FontAttributes.Bold);
+            HucreEkle($"{ParaFormat.Sayi(ayTutar)} ₺", r, 3, "#15181E", Color.FromArgb("#90CAF9"), FontAttributes.Bold);
+            HucreEkle($"{ParaFormat.Sayi(ayOdeme)} ₺", r, 4, "#152B1E", Color.FromArgb("#81C784"), FontAttributes.Bold);
+            HucreEkle($"{ParaFormat.Sayi(kalanBorc)} ₺", r, 5, "#191C22", kalanBorc > 0 ? Color.FromArgb("#F28B82") : Color.FromArgb("#81C784"), FontAttributes.Bold);
         }
 
         OzetKartEkle("Gelen Adet", $"{topGelenAdet}", "#90CAF9");
         OzetKartEkle("İade Verilen", $"{topIadeAdet}", "#F28B82");
-        OzetKartEkle("Aylık Alım", $"{topAyTutar:N0} ₺", "#FFCC80");
-        OzetKartEkle("Ödenen", $"{topAyOdeme:N0} ₺", "#81C784");
-        OzetKartEkle("Top. Tedarikçi Borcu", $"{topKalanBorc:N0} ₺", topKalanBorc > 0 ? "#F28B82" : "#81C784");
+        OzetKartEkle("Aylık Alım", $"{ParaFormat.Sayi(topAyTutar)} ₺", "#FFCC80");
+        OzetKartEkle("Ödenen", $"{ParaFormat.Sayi(topAyOdeme)} ₺", "#81C784");
+        OzetKartEkle("Top. Tedarikçi Borcu", $"{ParaFormat.Sayi(topKalanBorc)} ₺", topKalanBorc > 0 ? "#F28B82" : "#81C784");
 
         int topRow = gosterilecekler.Count + 1;
         HucreEkle("TOPLAM", topRow, 0, "#1E2430", Colors.White, FontAttributes.Bold);
         HucreEkle(topGelenAdet.ToString(), topRow, 1, "#1D2F47", Colors.White, FontAttributes.Bold);
         HucreEkle(topIadeAdet.ToString(), topRow, 2, "#4B2228", Colors.White, FontAttributes.Bold);
-        HucreEkle($"{topAyTutar:N0} ₺", topRow, 3, "#1D2F47", Color.FromArgb("#90CAF9"), FontAttributes.Bold);
-        HucreEkle($"{topAyOdeme:N0} ₺", topRow, 4, "#1B4326", Colors.White, FontAttributes.Bold);
-        HucreEkle($"{topKalanBorc:N0} ₺", topRow, 5, "#321E4A", Colors.White, FontAttributes.Bold);
+        HucreEkle($"{ParaFormat.Sayi(topAyTutar)} ₺", topRow, 3, "#1D2F47", Color.FromArgb("#90CAF9"), FontAttributes.Bold);
+        HucreEkle($"{ParaFormat.Sayi(topAyOdeme)} ₺", topRow, 4, "#1B4326", Colors.White, FontAttributes.Bold);
+        HucreEkle($"{ParaFormat.Sayi(topKalanBorc)} ₺", topRow, 5, "#321E4A", Colors.White, FontAttributes.Bold);
     }
 
     private async void OnTedEkstrePaylasClicked(object? sender, EventArgs e)
@@ -1003,7 +1009,7 @@ public partial class KasaKontrolPage : ContentPage
         {
             var sb = new StringBuilder();
             sb.AppendLine($"*{ted.Ad} — {ayAdi} Tedarikçi Ekstresi*");
-            sb.AppendLine($"Ay Başı Devir: {ayBasiDevir:N0} ₺");
+            sb.AppendLine($"Ay Başı Devir: {ParaFormat.Sayi(ayBasiDevir)} ₺");
             sb.AppendLine("--------------------");
 
             decimal yuruyen = ayBasiDevir;
@@ -1023,14 +1029,14 @@ public partial class KasaKontrolPage : ContentPage
                     string uAd = tumKasaUrunler.FirstOrDefault(u => u.Id == g.KasaUrunId)?.Ad ?? "Ürün";
                     return g.IadeAdet > 0 ? $"{uAd}:{g.GelenAdet}(İade:{g.IadeAdet})" : $"{uAd}:{g.GelenAdet}";
                 }));
-                string odemeParca = tOdenen > 0 ? $" | Ödenen: {tOdenen:N0} ₺" : "";
-                sb.AppendLine($"{dt:dd.MM}: {urunParca} → {tTutar:N0} ₺{odemeParca} (Kalan: {yuruyen:N0} ₺)");
+                string odemeParca = tOdenen > 0 ? $" | Ödenen: {ParaFormat.Sayi(tOdenen)} ₺" : "";
+                sb.AppendLine($"{dt:dd.MM}: {urunParca} → {ParaFormat.Sayi(tTutar)} ₺{odemeParca} (Kalan: {ParaFormat.Sayi(yuruyen)} ₺)");
             }
 
             sb.AppendLine("--------------------");
-            sb.AppendLine($"Aylık Alım: {aylikTutar:N0} ₺");
-            sb.AppendLine($"Aylık Ödenen: {aylikOdenen:N0} ₺");
-            sb.AppendLine($"*Güncel Ödenecek Borç: {donemSonuBorc:N0} ₺*");
+            sb.AppendLine($"Aylık Alım: {ParaFormat.Sayi(aylikTutar)} ₺");
+            sb.AppendLine($"Aylık Ödenen: {ParaFormat.Sayi(aylikOdenen)} ₺");
+            sb.AppendLine($"*Güncel Ödenecek Borç: {ParaFormat.Sayi(donemSonuBorc)} ₺*");
 
             await EkstrePaylasim.MetinPaylasVeyaKopyalaAsync(this, $"{ted.Ad} — {ayAdi}", sb.ToString());
         }
@@ -1103,10 +1109,10 @@ public partial class KasaKontrolPage : ContentPage
             decimal topGenel = topOdeme + topAvans;
 
             OzetKartEkle("Ödenen Gün", $"{odenenGunSayisi} gün", "#90CAF9");
-            OzetKartEkle("Aylık Ödeme", $"{topOdeme:N0} ₺", "#81C784");
-            OzetKartEkle("Aylık Avans", $"{topAvans:N0} ₺", "#FFCC80");
-            OzetKartEkle("Nakit / IBAN", $"{topNakit:N0} / {topIban:N0} ₺", "#B0BEC5");
-            OzetKartEkle("Aylık Toplam", $"{topGenel:N0} ₺", "#A5D6A7");
+            OzetKartEkle("Aylık Ödeme", $"{ParaFormat.Sayi(topOdeme)} ₺", "#81C784");
+            OzetKartEkle("Aylık Avans", $"{ParaFormat.Sayi(topAvans)} ₺", "#FFCC80");
+            OzetKartEkle("Nakit / IBAN", $"{ParaFormat.Sayi(topNakit)} / {ParaFormat.Sayi(topIban)} ₺", "#B0BEC5");
+            OzetKartEkle("Aylık Toplam", $"{ParaFormat.Sayi(topGenel)} ₺", "#A5D6A7");
 
             int sonGun = ayGunSayisi;
             if (seciliAy.Year == DateTime.Today.Year && seciliAy.Month == DateTime.Today.Month)
@@ -1157,21 +1163,21 @@ public partial class KasaKontrolPage : ContentPage
 
                 HucreEkle(gEtiket, gun, 0, satirBg, (odemeVar || avansVar) ? Color.FromArgb("#F5F7FA") : Color.FromArgb("#9AA3B2"), FontAttributes.Bold);
                 HucreEkle(durum, gun, 1, satirBg, durumRenk, FontAttributes.Bold);
-                HucreEkle(gOdeme > 0 ? $"{gOdeme:N0} ₺" : "—", gun, 2, satirBg, gOdeme > 0 ? Color.FromArgb("#81C784") : yazi, FontAttributes.Bold);
-                HucreEkle(gAvans > 0 ? $"{gAvans:N0} ₺" : "—", gun, 3, satirBg, gAvans > 0 ? Color.FromArgb("#FFCC80") : yazi, FontAttributes.Bold);
+                HucreEkle(gOdeme > 0 ? $"{ParaFormat.Sayi(gOdeme)} ₺" : "—", gun, 2, satirBg, gOdeme > 0 ? Color.FromArgb("#81C784") : yazi, FontAttributes.Bold);
+                HucreEkle(gAvans > 0 ? $"{ParaFormat.Sayi(gAvans)} ₺" : "—", gun, 3, satirBg, gAvans > 0 ? Color.FromArgb("#FFCC80") : yazi, FontAttributes.Bold);
                 HucreEkle(tipler, gun, 4, satirBg, yazi);
                 HucreEkle(notlar, gun, 5, satirBg, yazi);
-                HucreEkle(gToplam > 0 ? $"{gToplam:N0} ₺" : "—", gun, 6, satirBg, gToplam > 0 ? Color.FromArgb("#F5F7FA") : yazi, FontAttributes.Bold);
+                HucreEkle(gToplam > 0 ? $"{ParaFormat.Sayi(gToplam)} ₺" : "—", gun, 6, satirBg, gToplam > 0 ? Color.FromArgb("#F5F7FA") : yazi, FontAttributes.Bold);
             }
 
             int topRow = sonGun + 1;
             HucreEkle("AYLIK TOP.", topRow, 0, "#1E2430", Colors.White, FontAttributes.Bold);
             HucreEkle($"{odenenGunSayisi} gün", topRow, 1, "#1D2F47", Color.FromArgb("#90CAF9"), FontAttributes.Bold);
-            HucreEkle($"{topOdeme:N0} ₺", topRow, 2, "#1B4326", Colors.White, FontAttributes.Bold);
-            HucreEkle($"{topAvans:N0} ₺", topRow, 3, "#4B3618", Color.FromArgb("#FFCC80"), FontAttributes.Bold);
+            HucreEkle($"{ParaFormat.Sayi(topOdeme)} ₺", topRow, 2, "#1B4326", Colors.White, FontAttributes.Bold);
+            HucreEkle($"{ParaFormat.Sayi(topAvans)} ₺", topRow, 3, "#4B3618", Color.FromArgb("#FFCC80"), FontAttributes.Bold);
             HucreEkle("—", topRow, 4, "#1E2430", Color.FromArgb("#9AA3B2"));
             HucreEkle("—", topRow, 5, "#1E2430", Color.FromArgb("#9AA3B2"));
-            HucreEkle($"{topGenel:N0} ₺", topRow, 6, "#1B4326", Colors.White, FontAttributes.Bold);
+            HucreEkle($"{ParaFormat.Sayi(topGenel)} ₺", topRow, 6, "#1B4326", Colors.White, FontAttributes.Bold);
             return;
         }
 
@@ -1197,10 +1203,10 @@ public partial class KasaKontrolPage : ContentPage
         decimal ozetNakit = ayOdemeler.Where(o => o.OdemeTipi != "IBAN").Sum(o => o.Tutar);
         decimal ozetIban = ayOdemeler.Where(o => o.OdemeTipi == "IBAN").Sum(o => o.Tutar);
 
-        OzetKartEkle("Aylık Ödeme", $"{ozetOdeme:N0} ₺", "#81C784");
-        OzetKartEkle("Aylık Avans", $"{ozetAvans:N0} ₺", "#FFCC80");
-        OzetKartEkle("Nakit", $"{ozetNakit:N0} ₺", "#F28B82");
-        OzetKartEkle("IBAN", $"{ozetIban:N0} ₺", "#90CAF9");
+        OzetKartEkle("Aylık Ödeme", $"{ParaFormat.Sayi(ozetOdeme)} ₺", "#81C784");
+        OzetKartEkle("Aylık Avans", $"{ParaFormat.Sayi(ozetAvans)} ₺", "#FFCC80");
+        OzetKartEkle("Nakit", $"{ParaFormat.Sayi(ozetNakit)} ₺", "#F28B82");
+        OzetKartEkle("IBAN", $"{ParaFormat.Sayi(ozetIban)} ₺", "#90CAF9");
 
         int[] ozetGenislikler = { 140, 78, 92, 88, 100 };
         string[] ozetBasliklar = { "Çalışan (Tıkla)", "Öd. Gün", "Ödeme", "Avans", "Toplam" };
@@ -1241,17 +1247,17 @@ public partial class KasaKontrolPage : ContentPage
             RaporGrid.Add(adBorder, 0, r);
 
             HucreEkle($"{gunSayisi} gün", r, 1, "#15181E", Color.FromArgb("#90CAF9"), FontAttributes.Bold);
-            HucreEkle($"{odeme:N0} ₺", r, 2, "#15181E", Color.FromArgb("#81C784"));
-            HucreEkle($"{avans:N0} ₺", r, 3, "#15181E", Color.FromArgb("#FFCC80"));
-            HucreEkle($"{(odeme + avans):N0} ₺", r, 4, "#152B1E", Color.FromArgb("#F5F7FA"), FontAttributes.Bold);
+            HucreEkle($"{ParaFormat.Sayi(odeme)} ₺", r, 2, "#15181E", Color.FromArgb("#81C784"));
+            HucreEkle($"{ParaFormat.Sayi(avans)} ₺", r, 3, "#15181E", Color.FromArgb("#FFCC80"));
+            HucreEkle($"{ParaFormat.Sayi((odeme + avans))} ₺", r, 4, "#152B1E", Color.FromArgb("#F5F7FA"), FontAttributes.Bold);
         }
 
         int ozetTopRow = gosterilecekler.Count + 1;
         HucreEkle("TOPLAM", ozetTopRow, 0, "#1E2430", Colors.White, FontAttributes.Bold);
         HucreEkle("—", ozetTopRow, 1, "#1D2F47", Colors.White, FontAttributes.Bold);
-        HucreEkle($"{ozetOdeme:N0} ₺", ozetTopRow, 2, "#1B4326", Colors.White, FontAttributes.Bold);
-        HucreEkle($"{ozetAvans:N0} ₺", ozetTopRow, 3, "#4B3618", Color.FromArgb("#FFCC80"), FontAttributes.Bold);
-        HucreEkle($"{(ozetOdeme + ozetAvans):N0} ₺", ozetTopRow, 4, "#1D2F47", Colors.White, FontAttributes.Bold);
+        HucreEkle($"{ParaFormat.Sayi(ozetOdeme)} ₺", ozetTopRow, 2, "#1B4326", Colors.White, FontAttributes.Bold);
+        HucreEkle($"{ParaFormat.Sayi(ozetAvans)} ₺", ozetTopRow, 3, "#4B3618", Color.FromArgb("#FFCC80"), FontAttributes.Bold);
+        HucreEkle($"{ParaFormat.Sayi((ozetOdeme + ozetAvans))} ₺", ozetTopRow, 4, "#1D2F47", Colors.White, FontAttributes.Bold);
     }
 
     // =========================================================================
@@ -1291,10 +1297,10 @@ public partial class KasaKontrolPage : ContentPage
             decimal aylikOdeme = kisiHareketleri.Where(h => h.Tur == "Ödeme").Sum(h => h.Tutar);
             decimal donemSonuBorc = ayBasiDevir + aylikBorc - aylikOdeme;
 
-            OzetKartEkle("Ay Başı Devir", $"{ayBasiDevir:N0} ₺", "#B0BEC5");
-            OzetKartEkle("Aylık Veresiye", $"{aylikBorc:N0} ₺", "#FFCC80");
-            OzetKartEkle("Aylık Ödenen", $"{aylikOdeme:N0} ₺", "#81C784");
-            OzetKartEkle("Kalan Borç", $"{donemSonuBorc:N0} ₺", donemSonuBorc > 0 ? "#F28B82" : "#81C784");
+            OzetKartEkle("Ay Başı Devir", $"{ParaFormat.Sayi(ayBasiDevir)} ₺", "#B0BEC5");
+            OzetKartEkle("Aylık Veresiye", $"{ParaFormat.Sayi(aylikBorc)} ₺", "#FFCC80");
+            OzetKartEkle("Aylık Ödenen", $"{ParaFormat.Sayi(aylikOdeme)} ₺", "#81C784");
+            OzetKartEkle("Kalan Borç", $"{ParaFormat.Sayi(donemSonuBorc)} ₺", donemSonuBorc > 0 ? "#F28B82" : "#81C784");
             OzetKartEkle("Renk Kodu", "Yeşil: Ödeme | Açık: Borç Sıfır", "#A5D6A7");
 
             int[] genislikler = { 82, 102, 102, 108, 175 };
@@ -1327,18 +1333,18 @@ public partial class KasaKontrolPage : ContentPage
                 Color kalanRengi = borcSifirlandi ? Colors.Black : (yuruyenBorc > 0 ? Color.FromArgb("#F28B82") : Color.FromArgb("#81C784"));
 
                 HucreEkle(gunEtiket, gun, 0, satirBg, yaziRengi, FontAttributes.Bold);
-                HucreEkle(gunBorc > 0 ? $"+{gunBorc:N0} ₺" : "—", gun, 1, satirBg, gunBorc > 0 ? borcEkRengi : solukRengi, gunBorc > 0 ? FontAttributes.Bold : FontAttributes.None);
-                HucreEkle(gunOdeme > 0 ? $"-{gunOdeme:N0} ₺" : "—", gun, 2, satirBg, gunOdeme > 0 ? odemeRengi : solukRengi, gunOdeme > 0 ? FontAttributes.Bold : FontAttributes.None);
-                HucreEkle($"{yuruyenBorc:N0} ₺", gun, 3, satirBg, kalanRengi, FontAttributes.Bold);
+                HucreEkle(gunBorc > 0 ? $"+{ParaFormat.Sayi(gunBorc)} ₺" : "—", gun, 1, satirBg, gunBorc > 0 ? borcEkRengi : solukRengi, gunBorc > 0 ? FontAttributes.Bold : FontAttributes.None);
+                HucreEkle(gunOdeme > 0 ? $"-{ParaFormat.Sayi(gunOdeme)} ₺" : "—", gun, 2, satirBg, gunOdeme > 0 ? odemeRengi : solukRengi, gunOdeme > 0 ? FontAttributes.Bold : FontAttributes.None);
+                HucreEkle($"{ParaFormat.Sayi(yuruyenBorc)} ₺", gun, 3, satirBg, kalanRengi, FontAttributes.Bold);
                 HucreEkle(aciklama, gun, 4, satirBg, notlar.Count > 0 ? yaziRengi : solukRengi);
             }
 
             int topRow = sonGun + 1;
             HucreEkle("TOPLAM", topRow, 0, "#1E2430", Colors.White, FontAttributes.Bold);
-            HucreEkle($"+{aylikBorc:N0} ₺", topRow, 1, "#4B3618", Color.FromArgb("#FFCC80"), FontAttributes.Bold);
-            HucreEkle($"-{aylikOdeme:N0} ₺", topRow, 2, "#1B4326", Colors.White, FontAttributes.Bold);
-            HucreEkle($"{donemSonuBorc:N0} ₺", topRow, 3, donemSonuBorc > 0 ? "#4B2228" : "#1B4326", Colors.White, FontAttributes.Bold);
-            HucreEkle($"Devir: {ayBasiDevir:N0} ₺", topRow, 4, "#1D2F47", Color.FromArgb("#B0BEC5"), FontAttributes.Bold);
+            HucreEkle($"+{ParaFormat.Sayi(aylikBorc)} ₺", topRow, 1, "#4B3618", Color.FromArgb("#FFCC80"), FontAttributes.Bold);
+            HucreEkle($"-{ParaFormat.Sayi(aylikOdeme)} ₺", topRow, 2, "#1B4326", Colors.White, FontAttributes.Bold);
+            HucreEkle($"{ParaFormat.Sayi(donemSonuBorc)} ₺", topRow, 3, donemSonuBorc > 0 ? "#4B2228" : "#1B4326", Colors.White, FontAttributes.Bold);
+            HucreEkle($"Devir: {ParaFormat.Sayi(ayBasiDevir)} ₺", topRow, 4, "#1D2F47", Color.FromArgb("#B0BEC5"), FontAttributes.Bold);
             return;
         }
 
@@ -1367,10 +1373,10 @@ public partial class KasaKontrolPage : ContentPage
         decimal topKalan = satirlar.Sum(s => s.Kalan);
 
         OzetKartEkle("Kişi Sayısı", $"{satirlar.Count}", "#CE93D8");
-        OzetKartEkle("Toplam Devir", $"{topDevir:N0} ₺", "#B0BEC5");
-        OzetKartEkle("Aylık Veresiye", $"{topEklenen:N0} ₺", "#FFCC80");
-        OzetKartEkle("Aylık Ödenen", $"{topOdenen:N0} ₺", "#81C784");
-        OzetKartEkle("Toplam Kalan", $"{topKalan:N0} ₺", topKalan > 0 ? "#F28B82" : "#81C784");
+        OzetKartEkle("Toplam Devir", $"{ParaFormat.Sayi(topDevir)} ₺", "#B0BEC5");
+        OzetKartEkle("Aylık Veresiye", $"{ParaFormat.Sayi(topEklenen)} ₺", "#FFCC80");
+        OzetKartEkle("Aylık Ödenen", $"{ParaFormat.Sayi(topOdenen)} ₺", "#81C784");
+        OzetKartEkle("Toplam Kalan", $"{ParaFormat.Sayi(topKalan)} ₺", topKalan > 0 ? "#F28B82" : "#81C784");
 
         int[] ozetGen = { 145, 92, 98, 98, 108 };
         string[] ozetBas = { "Veresiye Adı", "Devir", "Eklenen (₺)", "Ödenen (₺)", "Kalan Borç" };
@@ -1386,18 +1392,18 @@ public partial class KasaKontrolPage : ContentPage
             Color yazi = sifir ? Colors.Black : Color.FromArgb("#F5F7FA");
 
             HucreEkle(s.Kisi.AktifMi ? s.Kisi.Ad : $"{s.Kisi.Ad} (P)", r, 0, bg, yazi, FontAttributes.Bold);
-            HucreEkle($"{s.Devir:N0} ₺", r, 1, bg, sifir ? Colors.Black : Color.FromArgb("#B0BEC5"));
-            HucreEkle(s.Eklenen > 0 ? $"+{s.Eklenen:N0} ₺" : "—", r, 2, bg, sifir ? Color.FromArgb("#E65100") : Color.FromArgb("#FFCC80"), FontAttributes.Bold);
-            HucreEkle(s.Odenen > 0 ? $"-{s.Odenen:N0} ₺" : "—", r, 3, bg, sifir ? Color.FromArgb("#1B5E20") : Color.FromArgb("#81C784"), FontAttributes.Bold);
-            HucreEkle($"{s.Kalan:N0} ₺", r, 4, bg, sifir ? Colors.Black : (s.Kalan > 0 ? Color.FromArgb("#F28B82") : Color.FromArgb("#81C784")), FontAttributes.Bold);
+            HucreEkle($"{ParaFormat.Sayi(s.Devir)} ₺", r, 1, bg, sifir ? Colors.Black : Color.FromArgb("#B0BEC5"));
+            HucreEkle(s.Eklenen > 0 ? $"+{ParaFormat.Sayi(s.Eklenen)} ₺" : "—", r, 2, bg, sifir ? Color.FromArgb("#E65100") : Color.FromArgb("#FFCC80"), FontAttributes.Bold);
+            HucreEkle(s.Odenen > 0 ? $"-{ParaFormat.Sayi(s.Odenen)} ₺" : "—", r, 3, bg, sifir ? Color.FromArgb("#1B5E20") : Color.FromArgb("#81C784"), FontAttributes.Bold);
+            HucreEkle($"{ParaFormat.Sayi(s.Kalan)} ₺", r, 4, bg, sifir ? Colors.Black : (s.Kalan > 0 ? Color.FromArgb("#F28B82") : Color.FromArgb("#81C784")), FontAttributes.Bold);
         }
 
         int ozetTop = satirlar.Count + 1;
         HucreEkle("TOPLAM", ozetTop, 0, "#1E2430", Colors.White, FontAttributes.Bold);
-        HucreEkle($"{topDevir:N0} ₺", ozetTop, 1, "#1D2F47", Colors.White, FontAttributes.Bold);
-        HucreEkle($"+{topEklenen:N0} ₺", ozetTop, 2, "#4B3618", Color.FromArgb("#FFCC80"), FontAttributes.Bold);
-        HucreEkle($"-{topOdenen:N0} ₺", ozetTop, 3, "#1B4326", Colors.White, FontAttributes.Bold);
-        HucreEkle($"{topKalan:N0} ₺", ozetTop, 4, topKalan > 0 ? "#4B2228" : "#1B4326", Colors.White, FontAttributes.Bold);
+        HucreEkle($"{ParaFormat.Sayi(topDevir)} ₺", ozetTop, 1, "#1D2F47", Colors.White, FontAttributes.Bold);
+        HucreEkle($"+{ParaFormat.Sayi(topEklenen)} ₺", ozetTop, 2, "#4B3618", Color.FromArgb("#FFCC80"), FontAttributes.Bold);
+        HucreEkle($"-{ParaFormat.Sayi(topOdenen)} ₺", ozetTop, 3, "#1B4326", Colors.White, FontAttributes.Bold);
+        HucreEkle($"{ParaFormat.Sayi(topKalan)} ₺", ozetTop, 4, topKalan > 0 ? "#4B2228" : "#1B4326", Colors.White, FontAttributes.Bold);
     }
 
     private async Task VeresiyeEkstrePaylasAsync(int idx)
@@ -1430,7 +1436,7 @@ public partial class KasaKontrolPage : ContentPage
         {
             var sb = new StringBuilder();
             sb.AppendLine($"*{kisi.Ad} — {ayAdi} Veresiye Ekstresi*");
-            sb.AppendLine($"Ay Başı Devir: {ayBasiDevir:N0} ₺");
+            sb.AppendLine($"Ay Başı Devir: {ParaFormat.Sayi(ayBasiDevir)} ₺");
             sb.AppendLine("--------------------");
 
             decimal yuruyen = ayBasiDevir;
@@ -1446,15 +1452,15 @@ public partial class KasaKontrolPage : ContentPage
                 yuruyen += gBorc - gOdeme;
 
                 var parcalar = new List<string>();
-                if (gBorc > 0) parcalar.Add($"+{gBorc:N0}₺");
-                if (gOdeme > 0) parcalar.Add($"Ödeme: -{gOdeme:N0}₺");
-                sb.AppendLine($"{dt:dd.MM}: {string.Join(" | ", parcalar)} → Kalan: {yuruyen:N0}₺");
+                if (gBorc > 0) parcalar.Add($"+{ParaFormat.Sayi(gBorc)}₺");
+                if (gOdeme > 0) parcalar.Add($"Ödeme: -{ParaFormat.Sayi(gOdeme)}₺");
+                sb.AppendLine($"{dt:dd.MM}: {string.Join(" | ", parcalar)} → Kalan: {ParaFormat.Sayi(yuruyen)}₺");
             }
 
             sb.AppendLine("--------------------");
-            sb.AppendLine($"Aylık Eklenen: {aylikBorc:N0} ₺");
-            sb.AppendLine($"Aylık Ödenen: {aylikOdeme:N0} ₺");
-            sb.AppendLine($"*Güncel Kalan Borç: {kalanBorc:N0} ₺*");
+            sb.AppendLine($"Aylık Eklenen: {ParaFormat.Sayi(aylikBorc)} ₺");
+            sb.AppendLine($"Aylık Ödenen: {ParaFormat.Sayi(aylikOdeme)} ₺");
+            sb.AppendLine($"*Güncel Kalan Borç: {ParaFormat.Sayi(kalanBorc)} ₺*");
 
             await EkstrePaylasim.MetinPaylasVeyaKopyalaAsync(this, $"{kisi.Ad} Veresiye Ekstresi", sb.ToString());
         }

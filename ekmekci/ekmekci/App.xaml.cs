@@ -11,7 +11,13 @@ namespace ekmekci
 
         protected override Window CreateWindow(IActivationState? activationState)
         {
-            return new Window(new AppShell());
+            var window = new Window(new AppShell());
+#if TEST_KLON
+            window.Title = "Ekmekçi TEST";
+#else
+            window.Title = "Ekmekçi";
+#endif
+            return window;
         }
     }
 }

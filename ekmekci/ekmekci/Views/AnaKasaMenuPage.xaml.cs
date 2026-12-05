@@ -16,8 +16,23 @@ public partial class AnaKasaMenuPage : ContentPage
     {
         base.OnAppearing();
         _gecisYapiliyor = false;
-        if (!await DatabaseService.Instance.PatronMuAsync())
+        var ayar = await DatabaseService.Instance.IsletmeAyarGetirAsync();
+        if (ayar == null || (!ayar.PatronMu && !ayar.KasiyerMu))
+        {
             await Shell.Current.GoToAsync("//MainPage");
+            return;
+        }
+
+        bool patronMu = ayar.PatronMu;
+        KartGunlukKasa.IsVisible = patronMu || ayar.YetkiTezgahGelir;
+        KartGelenUrun.IsVisible = patronMu || ayar.YetkiGelenUrun || ayar.YetkiTedarikciOdeme;
+        KartCalisanlar.IsVisible = patronMu || ayar.YetkiCalisan;
+        KartGiderler.IsVisible = patronMu || ayar.YetkiGider;
+        KartVeresiye.IsVisible = patronMu || ayar.YetkiVeresiye;
+        KartKasaKontrol.IsVisible = patronMu || ayar.YetkiKasaKontrol;
+        KartTedarikciYonetim.IsVisible = patronMu || ayar.YetkiTedarikciYonetim || ayar.YetkiTedarikciFiyat;
+        KartKasaUrun.IsVisible = patronMu || ayar.YetkiKasaUrunYonetim;
+        LblYonetimBaslik.IsVisible = KartTedarikciYonetim.IsVisible || KartKasaUrun.IsVisible;
     }
 
     private async Task GitAsync(object? sender, string rota)

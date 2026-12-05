@@ -2,55 +2,124 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="ekmekci.Views.BildirimlerPage"
-             Title="Değişiklik Bildirimleri"
+             Title="Bildirimler &amp; İşlem Günlüğü"
              BackgroundColor="#0F1115">
 
     <Grid RowDefinitions="Auto, *">
 
-        <!-- ÜST BAR -->
+        <!-- ÜST BAR + SEKMELER + ARAMA/FİLTRE -->
         <Border Grid.Row="0"
                 BackgroundColor="#191C22"
                 Stroke="#2A2F3A"
                 StrokeThickness="1"
                 Padding="14,10">
-            <Grid ColumnDefinitions="*, Auto, Auto" ColumnSpacing="8" MaximumWidthRequest="640" HorizontalOptions="Fill">
-                <Label x:Name="LblBildirimBaslik"
-                       Grid.Column="0"
-                       Text="Geçmiş Gün Değişiklikleri"
-                       TextColor="#F5F7FA"
-                       FontSize="14.5"
-                       FontAttributes="Bold"
-                       VerticalOptions="Center" />
+            <VerticalStackLayout Spacing="8" MaximumWidthRequest="680" HorizontalOptions="Fill">
+                <Grid ColumnDefinitions="*, Auto, Auto" ColumnSpacing="8">
+                    <Label x:Name="LblBildirimBaslik"
+                           Grid.Column="0"
+                           Text="Bildirimler &amp; Günlük"
+                           TextColor="#F5F7FA"
+                           FontSize="14.5"
+                           FontAttributes="Bold"
+                           VerticalOptions="Center" />
 
-                <Button Grid.Column="1"
-                        Text="Eşitle"
-                        BackgroundColor="#1976D2"
-                        TextColor="#FFFFFF"
-                        FontSize="12"
-                        FontAttributes="Bold"
-                        HeightRequest="36"
-                        Padding="12,0"
-                        CornerRadius="10"
-                        Clicked="OnEsitleClicked" />
+                    <Button Grid.Column="1"
+                            Text="Eşitle"
+                            BackgroundColor="#1976D2"
+                            TextColor="#FFFFFF"
+                            FontSize="12"
+                            FontAttributes="Bold"
+                            HeightRequest="34"
+                            Padding="12,0"
+                            CornerRadius="10"
+                            Clicked="OnEsitleClicked" />
 
-                <Button Grid.Column="2"
-                        Text="Tümünü Oku"
-                        BackgroundColor="#2E7D32"
-                        TextColor="#FFFFFF"
-                        FontSize="12"
-                        FontAttributes="Bold"
-                        HeightRequest="36"
-                        Padding="12,0"
-                        CornerRadius="10"
-                        Clicked="OnTumunuOkuClicked" />
-            </Grid>
+                    <Button Grid.Column="2"
+                            Text="Tümünü Oku"
+                            BackgroundColor="#2E7D32"
+                            TextColor="#FFFFFF"
+                            FontSize="12"
+                            FontAttributes="Bold"
+                            HeightRequest="34"
+                            Padding="12,0"
+                            CornerRadius="10"
+                            Clicked="OnTumunuOkuClicked" />
+                </Grid>
+
+                <!-- 2 SEKME: KRİTİK UYARILAR / TÜM İŞLEM GÜNLÜĞÜ -->
+                <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
+                    <Button x:Name="BtnSekmeKritik"
+                            Grid.Column="0"
+                            Text="Kritik Uyarılar"
+                            BackgroundColor="#C87008"
+                            TextColor="#FFFFFF"
+                            FontSize="12.5"
+                            FontAttributes="Bold"
+                            HeightRequest="36"
+                            CornerRadius="10"
+                            Clicked="OnSekmeKritikClicked" />
+                    <Button x:Name="BtnSekmeTumLog"
+                            Grid.Column="1"
+                            Text="Tüm İşlem Günlüğü (90 Gün)"
+                            BackgroundColor="#222731"
+                            TextColor="#9AA3B2"
+                            FontSize="12.5"
+                            FontAttributes="Bold"
+                            HeightRequest="36"
+                            CornerRadius="10"
+                            Clicked="OnSekmeTumLogClicked" />
+                </Grid>
+
+                <!-- ARAMA VE FİLTRELER -->
+                <Border BackgroundColor="#222731" Stroke="#2E3542" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="10,0">
+                    <Entry x:Name="EntryArama"
+                           Placeholder="Ara: dükkan, tedarikçi, ürün, kişi, küsürat..."
+                           PlaceholderColor="#6B7485"
+                           TextColor="#F5F7FA"
+                           FontSize="13"
+                           BackgroundColor="Transparent"
+                           TextChanged="OnFiltreDegisti" />
+                </Border>
+
+                <Grid ColumnDefinitions="*, *, *" ColumnSpacing="6">
+                    <Border Grid.Column="0" BackgroundColor="#222731" Stroke="#2E3542" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="6,0">
+                        <Picker x:Name="PickerKisi"
+                                Title="Kişi"
+                                TextColor="#F5F7FA"
+                                TitleColor="#8A94A6"
+                                FontSize="12"
+                                SelectedIndexChanged="OnFiltreDegisti" />
+                    </Border>
+                    <Border Grid.Column="1" BackgroundColor="#222731" Stroke="#2E3542" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="6,0">
+                        <Picker x:Name="PickerModul"
+                                Title="Modül"
+                                TextColor="#F5F7FA"
+                                TitleColor="#8A94A6"
+                                FontSize="12"
+                                SelectedIndexChanged="OnFiltreDegisti" />
+                    </Border>
+                    <Border Grid.Column="2" BackgroundColor="#222731" Stroke="#2E3542" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="6,0">
+                        <Picker x:Name="PickerTarihAralik"
+                                Title="Dönem"
+                                TextColor="#F5F7FA"
+                                TitleColor="#8A94A6"
+                                FontSize="12"
+                                SelectedIndexChanged="OnFiltreDegisti" />
+                    </Border>
+                </Grid>
+
+                <Label x:Name="LblFiltreOzet"
+                       Text="Son 90 gün saklanır • Otomatik temizleme aktif"
+                       TextColor="#7C8798"
+                       FontSize="11" />
+            </VerticalStackLayout>
         </Border>
 
-        <!-- BİLDİRİM LİSTESİ -->
+        <!-- BİLDİRİM & LOG LİSTESİ -->
         <ScrollView Grid.Row="1" Padding="14">
             <VerticalStackLayout x:Name="BildirimListesiContainer"
                                  Spacing="10"
-                                 MaximumWidthRequest="640"
+                                 MaximumWidthRequest="680"
                                  HorizontalOptions="Fill" />
         </ScrollView>
 

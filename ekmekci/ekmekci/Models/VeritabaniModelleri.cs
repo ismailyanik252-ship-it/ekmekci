@@ -12,24 +12,85 @@ public class IsletmeAyar
     public int Id { get; set; } = 1;
     public string IsletmeId { get; set; } = string.Empty; // Benzersiz fırın GUID
     public string FirinAdi { get; set; } = string.Empty;
-    public string ServisKodu { get; set; } = string.Empty; // Örn: BRK-4829
+    public string ServisKodu { get; set; } = string.Empty; // Personel kodu veya eski genel kod
+    public string PersonelId { get; set; } = string.Empty; // personel_hesap.sync_id (Patron için boş)
     public string PatronPinHash { get; set; } = string.Empty;
-    public string OturumToken { get; set; } = string.Empty; // Supabase RLS doğrulama token'ı (Patron veya Servisçi)
-    public string Rol { get; set; } = "Patron"; // "Patron" veya "Servisci"
+    public string OturumToken { get; set; } = string.Empty; // Supabase RLS doğrulama token'ı
+    public string Rol { get; set; } = "Patron"; // "Patron", "Servisci" veya "Kasiyer"
     public string KullaniciAdi { get; set; } = "Patron";
 
-    // Patron tarafından Ana Kasa'dan açılıp kapatılabilen servisçi yetkileri (ilk başta hepsi açık!)
+    // Servisçi yetkileri (10 adet)
+    public bool YetkiSatisIade { get; set; } = true;
+    public bool YetkiTahsilat { get; set; } = true;
+    public bool YetkiKusuratSil { get; set; } = true;
     public bool YetkiGecmisDegistir { get; set; } = true;
-    public bool YetkiZamYap { get; set; } = true;
-    public bool YetkiFiyatDegistir { get; set; } = true;
-    public bool YetkiMusteriYonetim { get; set; } = true;
-    public bool YetkiUrunYonetim { get; set; } = true;
     public bool YetkiKontrolRapor { get; set; } = true;
+    public bool YetkiMusteriYonetim { get; set; } = true;
+    public bool YetkiDevredenBorc { get; set; } = true;
+    public bool YetkiFiyatDegistir { get; set; } = true;
+    public bool YetkiZamYap { get; set; } = true;
+    public bool YetkiUrunYonetim { get; set; } = true;
+
+    // Kasiyer yetkileri (12 adet — YetkiKusuratSil & YetkiGecmisDegistir ortak)
+    public bool YetkiTezgahGelir { get; set; } = true;
+    public bool YetkiGelenUrun { get; set; } = true;
+    public bool YetkiTedarikciOdeme { get; set; } = true;
+    public bool YetkiTedarikciYonetim { get; set; } = true;
+    public bool YetkiTedarikciFiyat { get; set; } = true;
+    public bool YetkiKasaUrunYonetim { get; set; } = true;
+    public bool YetkiCalisan { get; set; } = true;
+    public bool YetkiGider { get; set; } = true;
+    public bool YetkiVeresiye { get; set; } = true;
+    public bool YetkiKasaKontrol { get; set; } = true;
 
     // Ücretsiz Supabase bulut bağlantı ayarları
     public string SupabaseUrl { get; set; } = string.Empty;
     public string SupabaseAnonKey { get; set; } = string.Empty;
     public DateTime? SonEsitlemeTarihi { get; set; }
+    public DateTime? SonLogEsitlemeUtc { get; set; }
+    public DateTime GuncellenmeTarihi { get; set; } = DateTime.UtcNow;
+
+    [Ignore] public bool PatronMu => Rol == "Patron";
+    [Ignore] public bool ServisciMu => Rol == "Servisci";
+    [Ignore] public bool KasiyerMu => Rol == "Kasiyer";
+}
+
+public class PersonelHesap
+{
+    [PrimaryKey]
+    public string SyncId { get; set; } = Guid.NewGuid().ToString("N");
+    public string IsletmeId { get; set; } = string.Empty;
+    public string Rol { get; set; } = "Servisci"; // "Servisci" veya "Kasiyer"
+    public string Ad { get; set; } = string.Empty;
+    public string Kod { get; set; } = string.Empty;
+    public bool OturumAktif { get; set; }
+    public bool AktifMi { get; set; } = true;
+
+    // Servisçi yetkileri (10)
+    public bool YetkiSatisIade { get; set; } = true;
+    public bool YetkiTahsilat { get; set; } = true;
+    public bool YetkiKusuratSil { get; set; } = true;
+    public bool YetkiGecmisDegistir { get; set; } = true;
+    public bool YetkiKontrolRapor { get; set; } = true;
+    public bool YetkiMusteriYonetim { get; set; } = true;
+    public bool YetkiDevredenBorc { get; set; } = true;
+    public bool YetkiFiyatDegistir { get; set; } = true;
+    public bool YetkiZamYap { get; set; } = true;
+    public bool YetkiUrunYonetim { get; set; } = true;
+
+    // Kasiyer yetkileri (12 — YetkiKusuratSil & YetkiGecmisDegistir ortak)
+    public bool YetkiTezgahGelir { get; set; } = true;
+    public bool YetkiGelenUrun { get; set; } = true;
+    public bool YetkiTedarikciOdeme { get; set; } = true;
+    public bool YetkiTedarikciYonetim { get; set; } = true;
+    public bool YetkiTedarikciFiyat { get; set; } = true;
+    public bool YetkiKasaUrunYonetim { get; set; } = true;
+    public bool YetkiCalisan { get; set; } = true;
+    public bool YetkiGider { get; set; } = true;
+    public bool YetkiVeresiye { get; set; } = true;
+    public bool YetkiKasaKontrol { get; set; } = true;
+
+    public DateTime? SonGirisTarihi { get; set; }
     public DateTime GuncellenmeTarihi { get; set; } = DateTime.UtcNow;
 }
 
@@ -40,10 +101,13 @@ public class DegisiklikBildirimi
     [Indexed]
     public string SyncId { get; set; } = Guid.NewGuid().ToString("N");
     public string YapanKisi { get; set; } = string.Empty;
+    public string Rol { get; set; } = string.Empty; // "Patron", "Servisci", "Kasiyer"
+    public string Modul { get; set; } = "Servis"; // "Servis", "AnaKasa", "Sistem"
+    public bool KritikMi { get; set; } = true; // Geçmiş gün / fiyat / zam / küsürat silme -> true
     public DateTime IslemTarihi { get; set; } = DateTime.Now;
     [Indexed]
     public string HedefTarih { get; set; } = string.Empty; // "yyyy-MM-dd"
-    public string Kategori { get; set; } = string.Empty; // "Satış", "İade", "Tahsilat"
+    public string Kategori { get; set; } = string.Empty; // "Satış", "İade", "Tahsilat", "Küsürat", "Tezgah", "Gelen Ürün" vb.
     public string Baslik { get; set; } = string.Empty;
     public string EskiDeger { get; set; } = string.Empty;
     public string YeniDeger { get; set; } = string.Empty;
@@ -165,9 +229,12 @@ public class Tahsilat
     [Indexed]
     public int MusteriId { get; set; }
     public decimal Tutar { get; set; }
+    public decimal KusuratSilinen { get; set; } // Kasa tutarına girmez, sadece müşteri cari borcundan düşer
     public string OdemeTipi { get; set; } = "Nakit"; // "Nakit" veya "IBAN"
     public string Not { get; set; } = string.Empty;
     public DateTime GuncellenmeTarihi { get; set; } = DateTime.UtcNow;
+
+    [Ignore] public decimal CariDusum => Tutar + KusuratSilinen;
 }
 
 // =========================================================================
@@ -294,9 +361,12 @@ public class TedarikciOdeme
     [Indexed]
     public int TedarikciId { get; set; }
     public decimal Tutar { get; set; }
+    public decimal KusuratSilinen { get; set; } // Kasa çıkışına girmez, sadece tedarikçi cari borcundan düşer
     public string OdemeTipi { get; set; } = "Nakit"; // "Nakit" veya "IBAN"
     public string Not { get; set; } = string.Empty;
     public DateTime GuncellenmeTarihi { get; set; } = DateTime.UtcNow;
+
+    [Ignore] public decimal CariDusum => Tutar + KusuratSilinen;
 }
 
 // 13. ÇALIŞANLAR

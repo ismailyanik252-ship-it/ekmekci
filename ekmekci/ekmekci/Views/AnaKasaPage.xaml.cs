@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using ekmekci.Helpers;
 using ekmekci.Models;
 using ekmekci.Services;
@@ -55,7 +55,15 @@ public partial class AnaKasaPage : ContentPage
     private Tedarikci? _aktifTedarikci;
     private KasaUrun? _aktifKasaUrun;
     private decimal _aktifTedBirimFiyat;
+    private decimal _aktifTedGunlukGider;
+    private decimal _aktifTedToplamBorc;
+    private decimal _aktifTedKusuratFarki;
     private List<int> _aktifGelenSeferler = new();
+    private Dictionary<int, decimal> _sonGelenTutarByTed = new();
+    private Dictionary<int, decimal> _sonOdemeToplamByTed = new();
+    private IsletmeAyar? _isletmeAyar;
+    private bool KasiyerMi => _isletmeAyar?.KasiyerMu == true;
+    private bool GecmisGunMu(string tarihIso) => string.CompareOrdinal(tarihIso, DateTime.Today.ToString("yyyy-MM-dd")) < 0;
 
     // Çalışan popup durumu
     private Calisan? _duzenlenenCalisan;
@@ -91,12 +99,44 @@ public partial class AnaKasaPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (!await DatabaseService.Instance.PatronMuAsync())
+        _isletmeAyar = await DatabaseService.Instance.IsletmeAyarGetirAsync();
+        if (_isletmeAyar == null || (!_isletmeAyar.PatronMu && !_isletmeAyar.KasiyerMu))
         {
             await Shell.Current.GoToAsync("//MainPage");
             return;
         }
+
+        bool patronMu = _isletmeAyar.PatronMu;
+        BtnSekmeKasa.IsVisible = patronMu || _isletmeAyar.YetkiTezgahGelir;
+        BtnSekmeGelen.IsVisible = patronMu || _isletmeAyar.YetkiGelenUrun || _isletmeAyar.YetkiTedarikciOdeme;
+        BtnSekmeCalisan.IsVisible = patronMu || _isletmeAyar.YetkiCalisan;
+        BtnSekmeGider.IsVisible = patronMu || _isletmeAyar.YetkiGider;
+        BtnSekmeVeresiye.IsVisible = patronMu || _isletmeAyar.YetkiVeresiye;
+
+        if (!SekmeYetkiliMi(_aktifSekme))
+        {
+            if (BtnSekmeKasa.IsVisible) _aktifSekme = KasaSekme.GunlukKasa;
+            else if (BtnSekmeGelen.IsVisible) _aktifSekme = KasaSekme.GelenUrun;
+            else if (BtnSekmeCalisan.IsVisible) _aktifSekme = KasaSekme.Calisanlar;
+            else if (BtnSekmeGider.IsVisible) _aktifSekme = KasaSekme.Giderler;
+            else if (BtnSekmeVeresiye.IsVisible) _aktifSekme = KasaSekme.Veresiye;
+        }
+
         await SekmeyiAyarlaAsync(_aktifSekme);
+    }
+
+    private bool SekmeYetkiliMi(KasaSekme sekme)
+    {
+        if (!KasiyerMi || _isletmeAyar == null) return true;
+        return sekme switch
+        {
+            KasaSekme.GunlukKasa => _isletmeAyar.YetkiTezgahGelir,
+            KasaSekme.GelenUrun => _isletmeAyar.YetkiGelenUrun || _isletmeAyar.YetkiTedarikciOdeme,
+            KasaSekme.Calisanlar => _isletmeAyar.YetkiCalisan,
+            KasaSekme.Giderler => _isletmeAyar.YetkiGider,
+            KasaSekme.Veresiye => _isletmeAyar.YetkiVeresiye,
+            _ => true
+        };
     }
 
     protected override async void OnDisappearing()
@@ -255,21 +295,21 @@ public partial class AnaKasaPage : ContentPage
         decimal toplamTumCikis = toplamNakitCikis + tedIban + calIban + gidIban;
         decimal genelGunlukNet = toplamTumGelir - toplamTumCikis;
 
-        LblGunSonuNetNakit.Text = $"{gunSonuNetNakit:N0} ₺";
+        LblGunSonuNetNakit.Text = $"{ParaFormat.Sayi(gunSonuNetNakit)} ₺";
         LblGunSonuNetNakit.TextColor = gunSonuNetNakit >= 0 ? Color.FromArgb("#81C784") : Color.FromArgb("#F28B82");
 
         LblServisOzet.Text = servisIban > 0
-            ? $"Nakit {servisNakit:N0} ₺ • IBAN {servisIban:N0} ₺"
-            : $"{servisNakit:N0} ₺ (Nakit)";
+            ? $"Nakit {ParaFormat.Sayi(servisNakit)} ₺ • IBAN {ParaFormat.Sayi(servisIban)} ₺"
+            : $"{ParaFormat.Sayi(servisNakit)} ₺ (Nakit)";
 
-        LblTezgahOzet.Text = $"Nakit {tezgahNakit:N0} ₺ • POS {tezgahPos:N0} ₺" + (tezgahIban > 0 ? $" • IBAN {tezgahIban:N0} ₺" : "");
-        LblNakitCikisOzet.Text = $"{toplamNakitCikis:N0} ₺";
-        LblGenelNetOzet.Text = $"{genelGunlukNet:N0} ₺";
+        LblTezgahOzet.Text = $"Nakit {ParaFormat.Sayi(tezgahNakit)} ₺ • POS {ParaFormat.Sayi(tezgahPos)} ₺" + (tezgahIban > 0 ? $" • IBAN {ParaFormat.Sayi(tezgahIban)} ₺" : "");
+        LblNakitCikisOzet.Text = $"{ParaFormat.Sayi(toplamNakitCikis)} ₺";
+        LblGenelNetOzet.Text = $"{ParaFormat.Sayi(genelGunlukNet)} ₺";
         LblGenelNetOzet.TextColor = genelGunlukNet >= 0 ? Color.FromArgb("#FFCC80") : Color.FromArgb("#F28B82");
 
         KasaCikisDagilimContainer.Children.Clear();
         decimal bugunGelenGideri = _gunlukGelenler.Sum(g => (g.GelenAdet - g.IadeAdet) * g.BirimFiyat);
-        KasaCikisSatiriEkle($"Gelen Ürün Gideri (Alım: {bugunGelenGideri:N0} ₺)", tedNakit, tedIban, KasaSekme.GelenUrun);
+        KasaCikisSatiriEkle($"Gelen Ürün Gideri (Alım: {ParaFormat.Sayi(bugunGelenGideri)} ₺)", tedNakit, tedIban, KasaSekme.GelenUrun);
         KasaCikisSatiriEkle("Çalışan Ödemeleri & Avans", calNakit, calIban, KasaSekme.Calisanlar);
         KasaCikisSatiriEkle("Kategorili & Geçici Giderler", gidNakit, gidIban, KasaSekme.Giderler);
     }
@@ -302,8 +342,8 @@ public partial class AnaKasaPage : ContentPage
         }, 0, 0);
 
         string tutarMetin = iban > 0
-            ? $"Nakit {nakit:N0} ₺  •  IBAN {iban:N0} ₺"
-            : $"{nakit:N0} ₺ (Nakit)";
+            ? $"Nakit {ParaFormat.Sayi(nakit)} ₺  •  IBAN {ParaFormat.Sayi(iban)} ₺"
+            : $"{ParaFormat.Sayi(nakit)} ₺ (Nakit)";
 
         grid.Add(new Label
         {
@@ -345,9 +385,13 @@ public partial class AnaKasaPage : ContentPage
         _tezgahDegisti = false;
         TezgahButonDurumunuGuncelle();
 
-        decimal.TryParse(EntryTezgahNakit.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal nakit);
-        decimal.TryParse(EntryTezgahPos.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal pos);
-        decimal.TryParse(EntryTezgahIban.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal iban);
+        // GÜVENLİK: Yetkisiz Kasiyer otomatik kayıtla tezgah veya geçmiş gün verisini değiştiremez!
+        if (KasiyerMi && (!(_isletmeAyar?.YetkiTezgahGelir ?? true) || (GecmisGunMu(_tezgahYukluTarihIso) && !(_isletmeAyar?.YetkiGecmisDegistir ?? true))))
+            return;
+
+        ParaFormat.TryOku(EntryTezgahNakit.Text, out decimal nakit);
+        ParaFormat.TryOku(EntryTezgahPos.Text, out decimal pos);
+        ParaFormat.TryOku(EntryTezgahIban.Text, out decimal iban);
 
         await DatabaseService.Instance.GunlukKasaGelirKaydetAsync(
             _tezgahYukluTarihIso,
@@ -360,17 +404,41 @@ public partial class AnaKasaPage : ContentPage
     private async void OnTezgahGelirKaydetClicked(object? sender, EventArgs e)
     {
         await UiAnimasyon.TiklamaEfektiAsync(sender);
-        decimal.TryParse(EntryTezgahNakit.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal nakit);
-        decimal.TryParse(EntryTezgahPos.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal pos);
-        decimal.TryParse(EntryTezgahIban.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal iban);
+        if (KasiyerMi && !(_isletmeAyar?.YetkiTezgahGelir ?? true))
+        {
+            await DisplayAlertAsync("Yetki Kapalı", "Tezgah geliri kaydetme yetkiniz kapalı.", "Tamam");
+            return;
+        }
+        if (KasiyerMi && GecmisGunMu(SeciliTarihIso) && !(_isletmeAyar?.YetkiGecmisDegistir ?? true))
+        {
+            await DisplayAlertAsync("Yetki Kapalı", "Geçmiş gün kayıtlarını değiştirme yetkiniz kapalı.", "Tamam");
+            return;
+        }
+
+        var eski = await DatabaseService.Instance.GunlukKasaGelirGetirAsync(SeciliTarihIso);
+        ParaFormat.TryOku(EntryTezgahNakit.Text, out decimal nakit);
+        ParaFormat.TryOku(EntryTezgahPos.Text, out decimal pos);
+        ParaFormat.TryOku(EntryTezgahIban.Text, out decimal iban);
+        nakit = Math.Max(0, nakit);
+        pos = Math.Max(0, pos);
+        iban = Math.Max(0, iban);
 
         _tezgahDegisti = false;
         await DatabaseService.Instance.GunlukKasaGelirKaydetAsync(
             SeciliTarihIso,
-            Math.Max(0, nakit),
-            Math.Max(0, pos),
-            Math.Max(0, iban),
+            nakit,
+            pos,
+            iban,
             EntryKasaNot.Text?.Trim() ?? "");
+
+        await DatabaseService.Instance.IslemLoglaAsync(
+            "AnaKasa",
+            "Tezgah Geliri",
+            "Günlük Tezgah Geliri",
+            $"N:{ParaFormat.TlBitisik(eski?.TezgahNakit ?? 0)} / P:{ParaFormat.TlBitisik(eski?.TezgahPos ?? 0)} / İ:{ParaFormat.TlBitisik(eski?.TezgahIban ?? 0)}",
+            $"N:{ParaFormat.TlBitisik(nakit)} / P:{ParaFormat.TlBitisik(pos)} / İ:{ParaFormat.TlBitisik(iban)}",
+            hedefTarihIso: SeciliTarihIso,
+            kritikMi: KasiyerMi && GecmisGunMu(SeciliTarihIso));
 
         await TumunuYukleVeCizAsync();
     }
@@ -400,7 +468,10 @@ public partial class AnaKasaPage : ContentPage
 
         var odemeToplamByTed = tumTedOdemeTariheKadar
             .GroupBy(o => o.TedarikciId)
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.Tutar));
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.CariDusum));
+
+        _sonGelenTutarByTed = gelenTutarByTed;
+        _sonOdemeToplamByTed = odemeToplamByTed;
 
         decimal toplamOdenecekBorc = 0;
 
@@ -422,8 +493,8 @@ public partial class AnaKasaPage : ContentPage
                 }
             });
 
-            LblGelenGunGider.Text = $"{gunToplamGider:N0} ₺";
-            LblGelenGunOdenen.Text = $"{gunToplamOdenen:N0} ₺";
+            LblGelenGunGider.Text = $"{ParaFormat.Sayi(gunToplamGider)} ₺";
+            LblGelenGunOdenen.Text = $"{ParaFormat.Sayi(gunToplamOdenen)} ₺";
             LblGelenToplamOdenecek.Text = "0 ₺";
             return;
         }
@@ -454,6 +525,7 @@ public partial class AnaKasaPage : ContentPage
             var tedOdemeleri = _gunlukTedOdemeler.Where(o => o.TedarikciId == tedarikci.Id).ToList();
             decimal nakitOdenen = tedOdemeleri.Where(o => o.OdemeTipi != "IBAN").Sum(o => o.Tutar);
             decimal ibanOdenen = tedOdemeleri.Where(o => o.OdemeTipi == "IBAN").Sum(o => o.Tutar);
+            decimal tedKusurat = tedOdemeleri.Sum(o => o.KusuratSilinen);
             decimal odenen = nakitOdenen + ibanOdenen;
             string odemeTipEk = (nakitOdenen > 0, ibanOdenen > 0) switch
             {
@@ -461,11 +533,12 @@ public partial class AnaKasaPage : ContentPage
                 (false, true) => " (İ)",
                 _ => ""
             };
-            string odenenMetin = odenen > 0 ? $"{odenen:N0} ₺{odemeTipEk}" : "—";
+            string kusuratEk = tedKusurat > 0 ? $" (-{ParaFormat.Sayi(tedKusurat)})" : "";
+            string odenenMetin = odenen > 0 || tedKusurat > 0 ? $"{ParaFormat.Sayi(odenen)} ₺{odemeTipEk}{kusuratEk}" : "—";
 
-            decimal kalanBorc = tedarikci.DevredenBorc
+            decimal kalanBorc = ParaFormat.Yuvarla(tedarikci.DevredenBorc
                                 + (gelenTutarByTed.TryGetValue(tedarikci.Id, out var gt) ? gt : 0)
-                                - (odemeToplamByTed.TryGetValue(tedarikci.Id, out var ot) ? ot : 0);
+                                - (odemeToplamByTed.TryGetValue(tedarikci.Id, out var ot) ? ot : 0));
             toplamOdenecekBorc += kalanBorc;
 
             // Tedarikçi Kartı (Üstte Tedarikçi Adı + Altında Kendi Özel Tablosu)
@@ -514,7 +587,7 @@ public partial class AnaKasaPage : ContentPage
                 Padding = new Thickness(10, 5),
                 Content = new Label
                 {
-                    Text = $"Ödenecek: {kalanBorc:N0} ₺",
+                    Text = $"Ödenecek: {ParaFormat.Sayi(kalanBorc)} ₺",
                     TextColor = kalanBorc > 0 ? Color.FromArgb("#FFCC80") : Color.FromArgb("#81C784"),
                     FontSize = 12,
                     FontAttributes = FontAttributes.Bold
@@ -654,7 +727,7 @@ public partial class AnaKasaPage : ContentPage
                 StrokeThickness = 0,
                 Content = new Label
                 {
-                    Text = $"{gunlukGider:N0} ₺",
+                    Text = $"{ParaFormat.Sayi(gunlukGider)} ₺",
                     TextColor = gunlukGider > 0 ? Color.FromArgb("#F28B82") : Color.FromArgb("#6B7485"),
                     FontSize = 13,
                     FontAttributes = FontAttributes.Bold,
@@ -695,7 +768,7 @@ public partial class AnaKasaPage : ContentPage
                 StrokeThickness = 0,
                 Content = new Label
                 {
-                    Text = $"{kalanBorc:N0} ₺",
+                    Text = $"{ParaFormat.Sayi(kalanBorc)} ₺",
                     TextColor = kalanBorc > 0 ? Color.FromArgb("#FFCC80") : Color.FromArgb("#81C784"),
                     FontSize = 13,
                     FontAttributes = FontAttributes.Bold,
@@ -740,9 +813,9 @@ public partial class AnaKasaPage : ContentPage
             });
         }
 
-        LblGelenGunGider.Text = $"{gunToplamGider:N0} ₺";
-        LblGelenGunOdenen.Text = $"{gunToplamOdenen:N0} ₺";
-        LblGelenToplamOdenecek.Text = $"{toplamOdenecekBorc:N0} ₺";
+        LblGelenGunGider.Text = $"{ParaFormat.Sayi(gunToplamGider)} ₺";
+        LblGelenGunOdenen.Text = $"{ParaFormat.Sayi(gunToplamOdenen)} ₺";
+        LblGelenToplamOdenecek.Text = $"{ParaFormat.Sayi(toplamOdenecekBorc)} ₺";
         LblGelenToplamOdenecek.TextColor = toplamOdenecekBorc > 0 ? Color.FromArgb("#FFCC80") : Color.FromArgb("#81C784");
     }
 
@@ -769,6 +842,14 @@ public partial class AnaKasaPage : ContentPage
     // Tedarikçi Hızlı Ayar Popup (Adına tıklayınca açılır)
     private void TedHizliAyarAc(Tedarikci tedarikci)
     {
+        bool yonetimYetkili = !KasiyerMi || (_isletmeAyar?.YetkiTedarikciYonetim ?? true);
+        bool fiyatYetkili = !KasiyerMi || (_isletmeAyar?.YetkiTedarikciFiyat ?? true);
+        if (!yonetimYetkili && !fiyatYetkili)
+        {
+            _ = DisplayAlertAsync("Yetki Kapalı", "Tedarikçi ürün ve fiyat ayarlarını değiştirme yetkiniz kapalı.", "Tamam");
+            return;
+        }
+
         _ayarTedarikci = tedarikci;
         LblTedHizliAyarBaslik.Text = $"{tedarikci.Ad} — Ürün Ayarları";
         TedHizliAyarUrunContainer.Children.Clear();
@@ -860,18 +941,35 @@ public partial class AnaKasaPage : ContentPage
     private async void OnTedHizliAyarKaydetClicked(object? sender, EventArgs e)
     {
         if (_ayarTedarikci == null) return;
+        bool yonetimYetkili = !KasiyerMi || (_isletmeAyar?.YetkiTedarikciYonetim ?? true);
+        bool fiyatYetkili = !KasiyerMi || (_isletmeAyar?.YetkiTedarikciFiyat ?? true);
+        if (!yonetimYetkili && !fiyatYetkili) return;
+
+        var mevcutListe = _tedarikciAyarlari.TryGetValue(_ayarTedarikci.Id, out var ml) ? ml : new List<TedarikciUrunAyar>();
         var yeniAyarlar = new List<TedarikciUrunAyar>();
         foreach (var urun in _kasaUrunler)
         {
             if (!_tedHizliKontroller.TryGetValue(urun.Id, out var k)) continue;
-            decimal.TryParse(k.FiyatEntry.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal fiyat);
+            var eski = mevcutListe.FirstOrDefault(x => x.KasaUrunId == urun.Id);
+            ParaFormat.TryOku(k.FiyatEntry.Text, out decimal fiyat);
+            decimal kayitFiyat = fiyatYetkili ? Math.Max(0, fiyat) : (eski?.OzelFiyat ?? 0);
+            bool aktifMi = yonetimYetkili ? k.AktifSw.IsToggled : (eski?.AktifMi ?? false);
+            bool iadeMi = yonetimYetkili ? (aktifMi && k.IadeCb.IsChecked) : (eski?.IadeAlinirMi ?? false);
+
             yeniAyarlar.Add(new TedarikciUrunAyar
             {
                 KasaUrunId = urun.Id,
-                AktifMi = k.AktifSw.IsToggled,
-                IadeAlinirMi = k.AktifSw.IsToggled && k.IadeCb.IsChecked,
-                OzelFiyat = k.AktifSw.IsToggled ? Math.Max(0, fiyat) : 0
+                AktifMi = aktifMi,
+                IadeAlinirMi = iadeMi,
+                OzelFiyat = aktifMi ? kayitFiyat : 0
             });
+
+            if (fiyatYetkili && aktifMi && (eski?.OzelFiyat ?? 0) != kayitFiyat)
+            {
+                await DatabaseService.Instance.IslemLoglaAsync(
+                    "AnaKasa", "Fiyat", $"{_ayarTedarikci.Ad} — {urun.Ad}",
+                    ParaFormat.Tl(eski?.OzelFiyat ?? 0), ParaFormat.Tl(kayitFiyat), kritikMi: true);
+            }
         }
 
         await DatabaseService.Instance.TedarikciUrunAyarlariniKaydetAsync(_ayarTedarikci.Id, yeniAyarlar);
@@ -886,6 +984,22 @@ public partial class AnaKasaPage : ContentPage
         _aktifTedarikci = tedarikci;
         _aktifKasaUrun = urun;
         _aktifTedBirimFiyat = birimFiyat;
+
+        if (KasiyerMi && GecmisGunMu(SeciliTarihIso) && !(_isletmeAyar?.YetkiGecmisDegistir ?? true))
+        {
+            _ = DisplayAlertAsync("Yetki Kapalı", "Geçmiş gün kayıtlarını değiştirme yetkiniz kapalı.", "Tamam");
+            return;
+        }
+        if (KasiyerMi && (tip == GelenGirisTipi.Gelen || tip == GelenGirisTipi.Iade) && !(_isletmeAyar?.YetkiGelenUrun ?? true))
+        {
+            _ = DisplayAlertAsync("Yetki Kapalı", "Gelen ürün / iade giriş yetkiniz kapalı.", "Tamam");
+            return;
+        }
+        if (KasiyerMi && tip == GelenGirisTipi.Odeme && !(_isletmeAyar?.YetkiTedarikciOdeme ?? true))
+        {
+            _ = DisplayAlertAsync("Yetki Kapalı", "Tedarikçi ödeme giriş yetkiniz kapalı.", "Tamam");
+            return;
+        }
 
         LblGelenSayiBaslik.Text = tip switch
         {
@@ -904,8 +1018,30 @@ public partial class AnaKasaPage : ContentPage
             var tedOd = _gunlukTedOdemeler.Where(o => o.TedarikciId == tedarikci.Id).ToList();
             decimal nakit = tedOd.Where(o => o.OdemeTipi != "IBAN").Sum(o => o.Tutar);
             decimal iban = tedOd.Where(o => o.OdemeTipi == "IBAN").Sum(o => o.Tutar);
-            EntryTedOdemeNakit.Text = nakit > 0 ? nakit.ToString("0.##", CultureInfo.InvariantCulture) : "";
-            EntryTedOdemeIban.Text = iban > 0 ? iban.ToString("0.##", CultureInfo.InvariantCulture) : "";
+            decimal mevcutCariDusum = tedOd.Sum(o => o.CariDusum);
+
+            // Bugünkü tedarikçi gideri ve ödeme öncesi toplam borç
+            decimal gunlukGider = 0;
+            var ayarlar = _tedarikciAyarlari.TryGetValue(tedarikci.Id, out var aL) ? aL : new List<TedarikciUrunAyar>();
+            foreach (var g in _gunlukGelenler.Where(x => x.TedarikciId == tedarikci.Id))
+            {
+                decimal bf = g.BirimFiyat > 0
+                    ? g.BirimFiyat
+                    : DatabaseService.TedarikciGecerliFiyatBul(_tedarikciFiyatGecmisi, tedarikci.Id, g.KasaUrunId, SeciliTarihIso, ayarlar.FirstOrDefault(a => a.KasaUrunId == g.KasaUrunId)?.OzelFiyat ?? 0);
+                gunlukGider += (g.GelenAdet - g.IadeAdet) * bf;
+            }
+            _aktifTedGunlukGider = ParaFormat.Yuvarla(gunlukGider);
+
+            decimal kalanBorc = tedarikci.DevredenBorc
+                + (_sonGelenTutarByTed.TryGetValue(tedarikci.Id, out var gt) ? gt : 0)
+                - (_sonOdemeToplamByTed.TryGetValue(tedarikci.Id, out var ot) ? ot : 0);
+            _aktifTedToplamBorc = ParaFormat.Yuvarla(kalanBorc + mevcutCariDusum);
+
+            LblTedHesapBilgi.Text = $"Bugünkü alım: {ParaFormat.Tl(_aktifTedGunlukGider)}  •  Ödeme öncesi toplam borç: {ParaFormat.Tl(_aktifTedToplamBorc)}";
+
+            EntryTedOdemeNakit.Text = ParaFormat.GirisMetni(nakit);
+            EntryTedOdemeIban.Text = ParaFormat.GirisMetni(iban);
+            TedKusuratButonuGuncelle();
             BtnGelenSayiKaydet.Text = "Kaydet";
             GelenSayiPopupOverlay.IsVisible = true;
             EntryTedOdemeNakit.Focus();
@@ -982,16 +1118,96 @@ public partial class AnaKasaPage : ContentPage
     {
         if (_aktifTedarikci == null || _aktifKasaUrun == null) return;
         var mevcut = _gunlukGelenler.FirstOrDefault(x => x.TedarikciId == _aktifTedarikci.Id && x.KasaUrunId == _aktifKasaUrun.Id);
+        int eskiGelen = mevcut?.GelenAdet ?? 0;
+        int yeniGelen = _aktifGelenSeferler.Sum();
+
         await DatabaseService.Instance.GelenUrunKaydetAsync(new GelenUrunKayit
         {
             Tarih = SeciliTarihIso,
             TedarikciId = _aktifTedarikci.Id,
             KasaUrunId = _aktifKasaUrun.Id,
-            GelenAdet = _aktifGelenSeferler.Sum(),
+            GelenAdet = yeniGelen,
             GelenDetay = string.Join("+", _aktifGelenSeferler),
             IadeAdet = mevcut?.IadeAdet ?? 0,
             BirimFiyat = _aktifTedBirimFiyat
         });
+
+        if (eskiGelen != yeniGelen)
+        {
+            await DatabaseService.Instance.IslemLoglaAsync(
+                "AnaKasa",
+                "Gelen Ürün",
+                $"{_aktifTedarikci.Ad} — {_aktifKasaUrun.Ad}",
+                $"Gelen: {eskiGelen} adet",
+                $"Gelen: {yeniGelen} adet ({ParaFormat.Tl(_aktifTedBirimFiyat)})",
+                hedefTarihIso: SeciliTarihIso,
+                kritikMi: KasiyerMi && GecmisGunMu(SeciliTarihIso));
+        }
+        await TumunuYukleVeCizAsync();
+    }
+
+    private void OnTedOdemeMetinDegisti(object? sender, TextChangedEventArgs e)
+        => TedKusuratButonuGuncelle();
+
+    private void TedKusuratButonuGuncelle()
+    {
+        if (BtnTedKusuratSilKaydet == null) return;
+        decimal nakit = Math.Max(0, ParaFormat.Oku(EntryTedOdemeNakit?.Text));
+        decimal iban = Math.Max(0, ParaFormat.Oku(EntryTedOdemeIban?.Text));
+        decimal girilen = ParaFormat.Yuvarla(nakit + iban);
+
+        decimal farkGun = ParaFormat.Yuvarla(_aktifTedGunlukGider - girilen);
+        decimal farkToplam = ParaFormat.Yuvarla(_aktifTedToplamBorc - girilen);
+        decimal fark = (girilen > 0 && _aktifTedGunlukGider > 0 && farkGun > 0 && farkGun <= 5m)
+            ? farkGun
+            : (girilen > 0 && _aktifTedToplamBorc > 0 && farkToplam > 0 && farkToplam <= 5m ? farkToplam : 0m);
+
+        bool yetkili = !KasiyerMi || (_isletmeAyar?.YetkiKusuratSil ?? true);
+        _aktifTedKusuratFarki = yetkili ? fark : 0m;
+
+        bool aktif = _aktifTedKusuratFarki > 0;
+        BtnTedKusuratSilKaydet.IsEnabled = aktif;
+        BtnTedKusuratSilKaydet.Opacity = aktif ? 1.0 : 0.35;
+        BtnTedKusuratSilKaydet.BackgroundColor = Color.FromArgb(aktif ? "#D97706" : "#2A2F3A");
+        BtnTedKusuratSilKaydet.Text = aktif
+            ? $"{ParaFormat.Tl(_aktifTedKusuratFarki)} Küsüratı Sil & Kaydet"
+            : (!yetkili ? "Küsürat Silme Yetkisi Kapalı" : "Küsüratı Sil & Kaydet (fark ≤ 5 ₺)");
+    }
+
+    private async void OnTedKusuratSilKaydetClicked(object? sender, EventArgs e)
+    {
+        if (_aktifTedarikci == null || _aktifTedKusuratFarki <= 0) return;
+        await TedarikciOdemeKaydetAsync(_aktifTedKusuratFarki);
+    }
+
+    private async Task TedarikciOdemeKaydetAsync(decimal kusuratSilinen)
+    {
+        if (_aktifTedarikci == null) return;
+        decimal nakit = Math.Max(0, ParaFormat.Oku(EntryTedOdemeNakit.Text));
+        decimal iban = Math.Max(0, ParaFormat.Oku(EntryTedOdemeIban.Text));
+
+        var eskiOd = _gunlukTedOdemeler.Where(o => o.TedarikciId == _aktifTedarikci.Id).ToList();
+        decimal eskiNakit = eskiOd.Where(o => o.OdemeTipi != "IBAN").Sum(o => o.Tutar);
+        decimal eskiIban = eskiOd.Where(o => o.OdemeTipi == "IBAN").Sum(o => o.Tutar);
+        decimal eskiKusurat = eskiOd.Sum(o => o.KusuratSilinen);
+
+        await DatabaseService.Instance.TedarikciOdemeNakitIbanKaydetAsync(SeciliTarihIso, _aktifTedarikci.Id, nakit, iban, kusuratSilinen);
+
+        if (eskiNakit != nakit || eskiIban != iban || eskiKusurat != kusuratSilinen)
+        {
+            string kusuratNot = kusuratSilinen > 0 ? $" + {ParaFormat.Tl(kusuratSilinen)} küsürat silindi" : "";
+            string eskiKusuratNot = eskiKusurat > 0 ? $" + {ParaFormat.Tl(eskiKusurat)} küsürat" : "";
+            await DatabaseService.Instance.IslemLoglaAsync(
+                "AnaKasa",
+                kusuratSilinen > 0 ? "Küsürat" : "Tedarikçi Ödeme",
+                _aktifTedarikci.Ad,
+                $"Nakit {ParaFormat.TlBitisik(eskiNakit)} / IBAN {ParaFormat.TlBitisik(eskiIban)}{eskiKusuratNot}",
+                $"Nakit {ParaFormat.TlBitisik(nakit)} / IBAN {ParaFormat.TlBitisik(iban)}{kusuratNot}",
+                hedefTarihIso: SeciliTarihIso,
+                kritikMi: kusuratSilinen > 0 || (KasiyerMi && GecmisGunMu(SeciliTarihIso)));
+        }
+
+        GelenSayiPopupOverlay.IsVisible = false;
         await TumunuYukleVeCizAsync();
     }
 
@@ -1003,19 +1219,18 @@ public partial class AnaKasaPage : ContentPage
 
         if (_gelenGirisTipi == GelenGirisTipi.Odeme)
         {
-            decimal.TryParse(EntryTedOdemeNakit.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal nakit);
-            decimal.TryParse(EntryTedOdemeIban.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal iban);
-            await DatabaseService.Instance.TedarikciOdemeNakitIbanKaydetAsync(SeciliTarihIso, _aktifTedarikci.Id, Math.Max(0, nakit), Math.Max(0, iban));
-            GelenSayiPopupOverlay.IsVisible = false;
-            await TumunuYukleVeCizAsync();
+            await TedarikciOdemeKaydetAsync(0m);
             return;
         }
 
-        decimal.TryParse(EntryGelenSayiDeger.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal deger);
+        ParaFormat.TryOku(EntryGelenSayiDeger.Text, out decimal deger);
 
         if (_gelenGirisTipi == GelenGirisTipi.Iade && _aktifKasaUrun != null)
         {
             var mevcut = _gunlukGelenler.FirstOrDefault(x => x.TedarikciId == _aktifTedarikci.Id && x.KasaUrunId == _aktifKasaUrun.Id);
+            int eskiIade = mevcut?.IadeAdet ?? 0;
+            int yeniIade = Math.Max(0, (int)deger);
+
             await DatabaseService.Instance.GelenUrunKaydetAsync(new GelenUrunKayit
             {
                 Tarih = SeciliTarihIso,
@@ -1023,9 +1238,21 @@ public partial class AnaKasaPage : ContentPage
                 KasaUrunId = _aktifKasaUrun.Id,
                 GelenAdet = mevcut?.GelenAdet ?? 0,
                 GelenDetay = mevcut?.GelenDetay ?? "",
-                IadeAdet = Math.Max(0, (int)deger),
+                IadeAdet = yeniIade,
                 BirimFiyat = _aktifTedBirimFiyat
             });
+
+            if (eskiIade != yeniIade)
+            {
+                await DatabaseService.Instance.IslemLoglaAsync(
+                    "AnaKasa",
+                    "Tedarikçi İade",
+                    $"{_aktifTedarikci.Ad} — {_aktifKasaUrun.Ad}",
+                    $"İade: {eskiIade} adet",
+                    $"İade: {yeniIade} adet",
+                    hedefTarihIso: SeciliTarihIso,
+                    kritikMi: KasiyerMi && GecmisGunMu(SeciliTarihIso));
+            }
             GelenSayiPopupOverlay.IsVisible = false;
             await TumunuYukleVeCizAsync();
         }
@@ -1059,7 +1286,7 @@ public partial class AnaKasaPage : ContentPage
 
         decimal gunOdeme = _gunlukCalOdemeler.Where(o => o.Tur != "Avans").Sum(o => o.Tutar);
         decimal gunAvans = _gunlukCalOdemeler.Where(o => o.Tur == "Avans").Sum(o => o.Tutar);
-        LblCalisanGunOzet.Text = $"Bugün Ödenen: {gunOdeme:N0} ₺  •  Avans: {gunAvans:N0} ₺";
+        LblCalisanGunOzet.Text = $"Bugün Ödenen: {ParaFormat.Sayi(gunOdeme)} ₺  •  Avans: {ParaFormat.Sayi(gunAvans)} ₺";
 
         bool pasifleriGoster = SwPasifCalisanGoster.IsToggled;
         var liste = _tumCalisanlar
@@ -1199,7 +1426,7 @@ public partial class AnaKasaPage : ContentPage
 
                 string detay = string.IsNullOrWhiteSpace(odeme.Not) ? odeme.OdemeTipi : $"{odeme.OdemeTipi} • {odeme.Not}";
                 oGrid.Add(new Label { Text = detay, TextColor = Color.FromArgb("#9AA3B2"), FontSize = 12, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation }, 1, 0);
-                oGrid.Add(new Label { Text = $"{odeme.Tutar:N0} ₺", TextColor = Color.FromArgb("#F5F7FA"), FontSize = 13.5, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center }, 2, 0);
+                oGrid.Add(new Label { Text = $"{ParaFormat.Sayi(odeme.Tutar)} ₺", TextColor = Color.FromArgb("#F5F7FA"), FontSize = 13.5, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center }, 2, 0);
 
                 var btnSil = new Button { Text = "✕", BackgroundColor = Color.FromArgb("#3D1C22"), TextColor = Color.FromArgb("#F28B82"), FontSize = 11, WidthRequest = 30, HeightRequest = 28, Padding = 0, CornerRadius = 8 };
                 btnSil.Clicked += async (s, e) =>
@@ -1390,11 +1617,27 @@ public partial class AnaKasaPage : ContentPage
     private async void OnCalisanOdemeKaydetClicked(object? sender, EventArgs e)
     {
         if (_odemeCalisan == null) return;
-        if (!decimal.TryParse(EntryCalisanOdemeTutar.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal tutar) || tutar <= 0)
+        if (!ParaFormat.TryOku(EntryCalisanOdemeTutar.Text, out decimal tutar) || tutar <= 0)
         {
             await DisplayAlertAsync("Geçersiz Tutar", "Lütfen 0'dan büyük bir tutar girin.", "Tamam");
             return;
         }
+
+        if (KasiyerMi && !(_isletmeAyar?.YetkiCalisan ?? true))
+        {
+            await DisplayAlertAsync("Yetki Kapalı", "Çalışan ödeme yetkiniz kapalı.", "Tamam");
+            return;
+        }
+        string hedefTarihCal = _duzenlenenCalisanOdeme?.Tarih ?? SeciliTarihIso;
+        if (KasiyerMi && GecmisGunMu(hedefTarihCal) && !(_isletmeAyar?.YetkiGecmisDegistir ?? true))
+        {
+            await DisplayAlertAsync("Yetki Kapalı", "Geçmiş gün kayıtlarını değiştirme yetkiniz kapalı.", "Tamam");
+            return;
+        }
+
+        string eskiCalMetin = _duzenlenenCalisanOdeme != null
+            ? $"{_duzenlenenCalisanOdeme.Tur}: {ParaFormat.Tl(_duzenlenenCalisanOdeme.Tutar)} ({_duzenlenenCalisanOdeme.OdemeTipi})"
+            : "Yeni kayıt";
 
         if (_duzenlenenCalisanOdeme != null)
         {
@@ -1417,6 +1660,15 @@ public partial class AnaKasaPage : ContentPage
                 Not = EntryCalisanOdemeNot.Text?.Trim() ?? ""
             });
         }
+
+        await DatabaseService.Instance.IslemLoglaAsync(
+            "AnaKasa",
+            "Çalışan",
+            _odemeCalisan.Ad,
+            eskiCalMetin,
+            $"{_calOdemeTur}: {ParaFormat.Tl(tutar)} ({_calOdemeTipi})",
+            hedefTarihIso: hedefTarihCal,
+            kritikMi: KasiyerMi && GecmisGunMu(hedefTarihCal));
 
         CalisanOdemePopupOverlay.IsVisible = false;
         await TumunuYukleVeCizAsync();
@@ -1464,7 +1716,7 @@ public partial class AnaKasaPage : ContentPage
         decimal topOdeme = odemeler.Where(o => o.Tur != "Avans").Sum(o => o.Tutar);
         decimal topAvans = odemeler.Where(o => o.Tur == "Avans").Sum(o => o.Tutar);
 
-        LblCalGecmisOzet.Text = $"{odenenGunSayisi} gün ödeme yapıldı  •  Ödeme: {topOdeme:N0} ₺  •  Avans: {topAvans:N0} ₺";
+        LblCalGecmisOzet.Text = $"{odenenGunSayisi} gün ödeme yapıldı  •  Ödeme: {ParaFormat.Sayi(topOdeme)} ₺  •  Avans: {ParaFormat.Sayi(topAvans)} ₺";
 
         CalisanGecmisContainer.Children.Clear();
         if (odemeler.Count == 0)
@@ -1506,7 +1758,7 @@ public partial class AnaKasaPage : ContentPage
 
             string aciklama = string.IsNullOrWhiteSpace(o.Not) ? o.OdemeTipi : $"{o.OdemeTipi} • {o.Not}";
             g.Add(new Label { Text = aciklama, TextColor = Color.FromArgb("#9AA3B2"), FontSize = 11.5, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation }, 2, 0);
-            g.Add(new Label { Text = $"{o.Tutar:N0} ₺", TextColor = Color.FromArgb("#F5F7FA"), FontSize = 13, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center }, 3, 0);
+            g.Add(new Label { Text = $"{ParaFormat.Sayi(o.Tutar)} ₺", TextColor = Color.FromArgb("#F5F7FA"), FontSize = 13, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center }, 3, 0);
 
             var btnSil = new Button { Text = "✕", BackgroundColor = Color.FromArgb("#3D1C22"), TextColor = Color.FromArgb("#F28B82"), FontSize = 11, WidthRequest = 28, HeightRequest = 26, Padding = 0, CornerRadius = 6 };
             btnSil.Clicked += async (s, e) =>
@@ -1560,7 +1812,7 @@ public partial class AnaKasaPage : ContentPage
 
         decimal topNakit = _gunlukGiderler.Where(g => g.OdemeTipi != "IBAN").Sum(g => g.Tutar);
         decimal topIban = _gunlukGiderler.Where(g => g.OdemeTipi == "IBAN").Sum(g => g.Tutar);
-        LblGiderGunOzet.Text = $"Bugün Toplam Gider: {(topNakit + topIban):N0} ₺  (Nakit: {topNakit:N0} ₺ • IBAN: {topIban:N0} ₺)";
+        LblGiderGunOzet.Text = $"Bugün Toplam Gider: {ParaFormat.Sayi((topNakit + topIban))} ₺  (Nakit: {ParaFormat.Sayi(topNakit)} ₺ • IBAN: {ParaFormat.Sayi(topIban)} ₺)";
 
         string filtre = PickerGiderKatFiltre.SelectedItem?.ToString() ?? "Tüm Giderler";
         var filtreKat = _giderKategorileri.FirstOrDefault(k => k.Ad == filtre);
@@ -1642,7 +1894,7 @@ public partial class AnaKasaPage : ContentPage
             grid.Add(solStack, 0, 0);
             grid.Add(new Label
             {
-                Text = $"{gider.Tutar:N0} ₺",
+                Text = $"{ParaFormat.Sayi(gider.Tutar)} ₺",
                 TextColor = Color.FromArgb("#F28B82"),
                 FontSize = 15,
                 FontAttributes = FontAttributes.Bold,
@@ -1773,7 +2025,7 @@ public partial class AnaKasaPage : ContentPage
 
     private async void OnGiderPopupKaydetClicked(object? sender, EventArgs e)
     {
-        if (!decimal.TryParse(EntryGiderTutar.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal tutar) || tutar <= 0)
+        if (!ParaFormat.TryOku(EntryGiderTutar.Text, out decimal tutar) || tutar <= 0)
         {
             await DisplayAlertAsync("Geçersiz Tutar", "Lütfen 0'dan büyük bir tutar girin.", "Tamam");
             return;
@@ -1792,6 +2044,22 @@ public partial class AnaKasaPage : ContentPage
             string? seciliKatAd = PickerGiderKatSec.SelectedItem?.ToString();
             katId = _giderKategorileri.FirstOrDefault(k => k.Ad == seciliKatAd)?.Id ?? _giderKategorileri.FirstOrDefault()?.Id ?? 0;
         }
+
+        if (KasiyerMi && !(_isletmeAyar?.YetkiGider ?? true))
+        {
+            await DisplayAlertAsync("Yetki Kapalı", "Gider giriş yetkiniz kapalı.", "Tamam");
+            return;
+        }
+        string hedefTarihGid = _duzenlenenGider?.Tarih ?? SeciliTarihIso;
+        if (KasiyerMi && GecmisGunMu(hedefTarihGid) && !(_isletmeAyar?.YetkiGecmisDegistir ?? true))
+        {
+            await DisplayAlertAsync("Yetki Kapalı", "Geçmiş gün kayıtlarını değiştirme yetkiniz kapalı.", "Tamam");
+            return;
+        }
+
+        string eskiGidMetin = _duzenlenenGider != null
+            ? $"{ParaFormat.Tl(_duzenlenenGider.Tutar)} ({_duzenlenenGider.OdemeTipi})"
+            : "Yeni gider";
 
         if (_duzenlenenGider != null)
         {
@@ -1815,6 +2083,15 @@ public partial class AnaKasaPage : ContentPage
                 OdemeTipi = _giderOdemeTipi
             });
         }
+
+        await DatabaseService.Instance.IslemLoglaAsync(
+            "AnaKasa",
+            "Gider",
+            string.IsNullOrWhiteSpace(aciklama) ? "Gider Kaydı" : aciklama,
+            eskiGidMetin,
+            $"{ParaFormat.Tl(tutar)} ({_giderOdemeTipi})",
+            hedefTarihIso: hedefTarihGid,
+            kritikMi: KasiyerMi && GecmisGunMu(hedefTarihGid));
 
         GiderPopupOverlay.IsVisible = false;
         await TumunuYukleVeCizAsync();
@@ -1849,7 +2126,7 @@ public partial class AnaKasaPage : ContentPage
         }
         decimal bugunBorc = _gunlukVeresiyeHareketler.Where(h => h.Tur != "Ödeme").Sum(h => h.Tutar);
         decimal bugunOdeme = _gunlukVeresiyeHareketler.Where(h => h.Tur == "Ödeme").Sum(h => h.Tutar);
-        LblVeresiyeGunOzet.Text = $"Toplam Alacak: {genelToplamAlacak:N0} ₺  •  Bugün: +{bugunBorc:N0} ₺ / -{bugunOdeme:N0} ₺";
+        LblVeresiyeGunOzet.Text = $"Toplam Alacak: {ParaFormat.Sayi(genelToplamAlacak)} ₺  •  Bugün: +{ParaFormat.Sayi(bugunBorc)} ₺ / -{ParaFormat.Sayi(bugunOdeme)} ₺";
 
         bool pasifGoster = SwPasifVeresiyeGoster.IsToggled;
         string arama = EntryVeresiyeAra?.Text?.Trim() ?? "";
@@ -1932,7 +2209,7 @@ public partial class AnaKasaPage : ContentPage
             }
             adStack.Children.Add(adSatir);
 
-            string altBilgi = $"Kalan Borç: {kalanBorc:N0} ₺" + (kisi.OncekiBorc > 0 ? $"  (Devir: {kisi.OncekiBorc:N0} ₺)" : "");
+            string altBilgi = $"Kalan Borç: {ParaFormat.Sayi(kalanBorc)} ₺" + (kisi.OncekiBorc > 0 ? $"  (Devir: {ParaFormat.Sayi(kisi.OncekiBorc)} ₺)" : "");
             adStack.Children.Add(new Label
             {
                 Text = altBilgi,
@@ -2023,7 +2300,7 @@ public partial class AnaKasaPage : ContentPage
                 }, 0, 0);
                 g.Add(new Label
                 {
-                    Text = $"{(odemeMi ? "-" : "+")}{h.Tutar:N0} ₺",
+                    Text = $"{(odemeMi ? "-" : "+")}{ParaFormat.Sayi(h.Tutar)} ₺",
                     TextColor = odemeMi ? Color.FromArgb("#81C784") : Color.FromArgb("#FFCC80"),
                     FontSize = 13,
                     FontAttributes = FontAttributes.Bold,
@@ -2142,7 +2419,7 @@ public partial class AnaKasaPage : ContentPage
         }
 
         string ad = EntryVeresiyeKisiAd.Text.Trim();
-        decimal.TryParse(EntryVeresiyeOncekiBorc.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal oncekiBorc);
+        ParaFormat.TryOku(EntryVeresiyeOncekiBorc.Text, out decimal oncekiBorc);
         string not = EntryVeresiyeKisiNot.Text?.Trim() ?? "";
         int haricId = _duzenlenenVeresiyeKisi?.Id ?? 0;
 
@@ -2233,11 +2510,27 @@ public partial class AnaKasaPage : ContentPage
     private async void OnVeresiyeHareketKaydetClicked(object? sender, EventArgs e)
     {
         if (_hareketVeresiyeKisi == null) return;
-        if (!decimal.TryParse(EntryVeresiyeTutar.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal tutar) || tutar <= 0)
+        if (!ParaFormat.TryOku(EntryVeresiyeTutar.Text, out decimal tutar) || tutar <= 0)
         {
             await DisplayAlertAsync("Geçersiz Tutar", "Lütfen 0'dan büyük bir TL tutarı girin.", "Tamam");
             return;
         }
+
+        if (KasiyerMi && !(_isletmeAyar?.YetkiVeresiye ?? true))
+        {
+            await DisplayAlertAsync("Yetki Kapalı", "Veresiye işlem yetkiniz kapalı.", "Tamam");
+            return;
+        }
+        string hedefTarihVer = _duzenlenenVeresiyeHareket?.Tarih ?? SeciliTarihIso;
+        if (KasiyerMi && GecmisGunMu(hedefTarihVer) && !(_isletmeAyar?.YetkiGecmisDegistir ?? true))
+        {
+            await DisplayAlertAsync("Yetki Kapalı", "Geçmiş gün kayıtlarını değiştirme yetkiniz kapalı.", "Tamam");
+            return;
+        }
+
+        string eskiVerMetin = _duzenlenenVeresiyeHareket != null
+            ? $"{_duzenlenenVeresiyeHareket.Tur}: {ParaFormat.Tl(_duzenlenenVeresiyeHareket.Tutar)}"
+            : "Yeni hareket";
 
         if (_duzenlenenVeresiyeHareket != null)
         {
@@ -2258,6 +2551,15 @@ public partial class AnaKasaPage : ContentPage
                 Not = EntryVeresiyeNot.Text?.Trim() ?? ""
             });
         }
+
+        await DatabaseService.Instance.IslemLoglaAsync(
+            "AnaKasa",
+            "Veresiye",
+            _hareketVeresiyeKisi.Ad,
+            eskiVerMetin,
+            $"{_veresiyeHareketTur}: {ParaFormat.Tl(tutar)}",
+            hedefTarihIso: hedefTarihVer,
+            kritikMi: KasiyerMi && GecmisGunMu(hedefTarihVer));
 
         VeresiyeHareketPopupOverlay.IsVisible = false;
         await TumunuYukleVeCizAsync();

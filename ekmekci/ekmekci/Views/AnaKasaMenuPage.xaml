@@ -24,7 +24,8 @@
             </VerticalStackLayout>
 
             <!-- 1. GÜNLÜK KASA -->
-            <Border BackgroundColor="#1F5E3B"
+            <Border x:Name="KartGunlukKasa"
+                    BackgroundColor="#1F5E3B"
                     Stroke="#348B5B"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 18"
@@ -47,7 +48,8 @@
             </Border>
 
             <!-- 2. GELEN ÜRÜN TABLOSU -->
-            <Border BackgroundColor="#191C22"
+            <Border x:Name="KartGelenUrun"
+                    BackgroundColor="#191C22"
                     Stroke="#2A2F3A"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 18"
@@ -70,7 +72,8 @@
             </Border>
 
             <!-- 3. ÇALIŞANLAR -->
-            <Border BackgroundColor="#191C22"
+            <Border x:Name="KartCalisanlar"
+                    BackgroundColor="#191C22"
                     Stroke="#2A2F3A"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 18"
@@ -93,7 +96,8 @@
             </Border>
 
             <!-- 4. GİDERLER -->
-            <Border BackgroundColor="#191C22"
+            <Border x:Name="KartGiderler"
+                    BackgroundColor="#191C22"
                     Stroke="#2A2F3A"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 18"
@@ -116,7 +120,8 @@
             </Border>
 
             <!-- 4B. VERESİYE DEFTERİ -->
-            <Border BackgroundColor="#191C22"
+            <Border x:Name="KartVeresiye"
+                    BackgroundColor="#191C22"
                     Stroke="#2A2F3A"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 18"
@@ -139,7 +144,8 @@
             </Border>
 
             <!-- 5. KASA KONTROL -->
-            <Border BackgroundColor="#191C22"
+            <Border x:Name="KartKasaKontrol"
+                    BackgroundColor="#191C22"
                     Stroke="#2A2F3A"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 18"
@@ -162,7 +168,8 @@
             </Border>
 
             <!-- YÖNETİM -->
-            <Label Text="TEDARİKÇİ VE ÜRÜN YÖNETİMİ"
+            <Label x:Name="LblYonetimBaslik"
+                   Text="TEDARİKÇİ VE ÜRÜN YÖNETİMİ"
                    TextColor="#7C8798"
                    FontSize="11.5"
                    FontAttributes="Bold"
@@ -170,7 +177,8 @@
                    Margin="6,8,0,-4" />
 
             <!-- 6. TEDARİKÇİ YÖNETİMİ -->
-            <Border BackgroundColor="#191C22"
+            <Border x:Name="KartTedarikciYonetim"
+                    BackgroundColor="#191C22"
                     Stroke="#2A2F3A"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 18"
@@ -193,7 +201,8 @@
             </Border>
 
             <!-- 7. KASA ÜRÜN YÖNETİMİ -->
-            <Border BackgroundColor="#191C22"
+            <Border x:Name="KartKasaUrun"
+                    BackgroundColor="#191C22"
                     Stroke="#2A2F3A"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 18"
@@ -212,37 +221,6 @@
                         <Label Text="Açma, poğaça, simit vb. gelen ürün kataloğu" TextColor="#9AA3B2" FontSize="12.5" />
                     </VerticalStackLayout>
                     <Label Grid.Column="2" Text="›" TextColor="#6B7485" FontSize="24" VerticalOptions="Center" />
-                </Grid>
-            </Border>
-
-            <!-- SERVİSÇİ YETKİ VE KOD YÖNETİMİ -->
-            <Label Text="SERVİSÇİ YETKİ VE DENETİM"
-                   TextColor="#7C8798"
-                   FontSize="11.5"
-                   FontAttributes="Bold"
-                   CharacterSpacing="1.2"
-                   Margin="6,8,0,-4" />
-
-            <!-- 8. SERVİSÇİ YETKİLERİ VE SERVİS KODU -->
-            <Border BackgroundColor="#191C22"
-                    Stroke="#C87008"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 18"
-                    Padding="16,14"
-                    MinimumHeightRequest="74">
-                <Border.GestureRecognizers>
-                    <TapGestureRecognizer Tapped="OnServisciYetkiClicked" />
-                    <PointerGestureRecognizer PointerEntered="OnKartHoverGirdi" PointerExited="OnKartHoverCikti" />
-                </Border.GestureRecognizers>
-                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="14" VerticalOptions="Center">
-                    <Border Grid.Column="0" WidthRequest="44" HeightRequest="44" BackgroundColor="#332613" StrokeThickness="0" StrokeShape="RoundRectangle 12" VerticalOptions="Center">
-                        <Label Text="🔑" FontSize="20" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
-                    </Border>
-                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
-                        <Label Text="Servisçi Yetkileri ve Kodu" TextColor="#FFCC80" FontSize="16" FontAttributes="Bold" />
-                        <Label Text="Servis kodu paylaşımı, geçmiş kayıt / zam / fiyat yetkileri" TextColor="#9AA3B2" FontSize="12.5" />
-                    </VerticalStackLayout>
-                    <Label Grid.Column="2" Text="›" TextColor="#FFCC80" FontSize="24" VerticalOptions="Center" />
                 </Grid>
             </Border>
 

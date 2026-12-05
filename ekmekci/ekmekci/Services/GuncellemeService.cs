@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Net.Http.Headers;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 
@@ -16,6 +17,7 @@ public sealed class GuncellemeBilgi
     public string YeniSurumAdi { get; init; } = "1.0";
     public string IndirmeUrl { get; init; } = string.Empty;
     public string YamaUrl { get; init; } = string.Empty;
+    public string YamaSha256 { get; init; } = string.Empty;
     public string Notlar { get; init; } = string.Empty;
     public bool ZorunluMu { get; init; }
     public string? HataMesaji { get; init; }
@@ -39,21 +41,28 @@ public sealed class GuncellemeService
         _downloadHttp.DefaultRequestHeaders.UserAgent.ParseAdd("EkmekciUpdater/1.0");
     }
 
+#if TEST_KLON
+    public static bool TestKlonuMu => true;
+#else
+    public static bool TestKlonuMu => false;
+#endif
+
     public static string PlatformKodu
     {
         get
         {
 #if ANDROID
-            return "android";
+            const string temel = "android";
 #elif WINDOWS
-            return "windows";
+            const string temel = "windows";
 #elif IOS
-            return "ios";
+            const string temel = "ios";
 #elif MACCATALYST
-            return "maccatalyst";
+            const string temel = "maccatalyst";
 #else
-            return "windows";
+            const string temel = "windows";
 #endif
+            return TestKlonuMu ? temel + "_test" : temel;
         }
     }
 
@@ -156,6 +165,7 @@ public sealed class GuncellemeService
             string uzakAd = obj["surum_adi"]?.GetValue<string>() ?? yerelAd;
             string indirmeUrl = obj["indirme_url"]?.GetValue<string>()?.Trim() ?? string.Empty;
             string yamaUrl = obj["yama_url"]?.GetValue<string>()?.Trim() ?? string.Empty;
+            string yamaSha256 = obj["yama_sha256"]?.GetValue<string>()?.Trim() ?? string.Empty;
             string notlar = obj["notlar"]?.GetValue<string>()?.Trim() ?? string.Empty;
             bool zorunlu = obj["zorunlu_mu"]?.GetValue<bool>() ?? false;
 
@@ -168,6 +178,7 @@ public sealed class GuncellemeService
                 YeniSurumAdi = uzakAd,
                 IndirmeUrl = indirmeUrl,
                 YamaUrl = yamaUrl,
+                YamaSha256 = yamaSha256,
                 Notlar = notlar,
                 ZorunluMu = zorunlu
             };
@@ -193,12 +204,31 @@ public sealed class GuncellemeService
         return true;
     }
 
-    private static bool GecerliHttpLinkiMi(string? link, out Uri? uri)
+    private static readonly string[] GuvenliIndirmeHostlari =
+    [
+        "github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com",
+        "raw.githubusercontent.com",
+        "dbqeygnlfpqsvtocwjjq.supabase.co"
+    ];
+
+    public static bool GecerliHttpLinkiMi(string? link, out Uri? uri)
     {
         uri = null;
-        return !string.IsNullOrWhiteSpace(link)
-               && Uri.TryCreate(link, UriKind.Absolute, out uri)
-               && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+        if (string.IsNullOrWhiteSpace(link) || !Uri.TryCreate(link, UriKind.Absolute, out var parsed))
+            return false;
+
+        // GÜVENLİK: Yalnızca HTTPS ve resmi/güvenilir yayın alan adlarına izin ver
+        if (parsed.Scheme != Uri.UriSchemeHttps)
+            return false;
+
+        string host = parsed.Host.ToLowerInvariant();
+        if (!GuvenliIndirmeHostlari.Any(h => host == h || host.EndsWith("." + h, StringComparison.Ordinal)))
+            return false;
+
+        uri = parsed;
+        return true;
     }
 
     public async Task GuncellemeDiyaloguGosterAsync(Page sayfa, GuncellemeBilgi bilgi, Action<string>? durumBildir = null)
@@ -233,7 +263,10 @@ public sealed class GuncellemeService
         }
         else
         {
-            string dosyaAdi = PlatformKodu == "android" ? "Ekmekci.apk" : "Ekmekci_Windows.zip";
+            bool androidMi = PlatformKodu.StartsWith("android", StringComparison.OrdinalIgnoreCase);
+            string dosyaAdi = TestKlonuMu
+                ? (androidMi ? "Ekmekci_Test.apk" : "Ekmekci_Test_Windows.zip")
+                : (androidMi ? "Ekmekci.apk" : "Ekmekci_Windows.zip");
             string mesaj = $"Mevcut sürüm: v{bilgi.MevcutSurumAdi} (Build {bilgi.MevcutSurumKodu})\nYeni sürüm: v{bilgi.YeniSurumAdi} (Build {bilgi.YeniSurumKodu}){notMetni}\n\nGüncel '{dosyaAdi}' dosyasını yöneticinizden alıp mevcut uygulamanın üzerine kurabilirsiniz (verileriniz silinmez).";
             await sayfa.DisplayAlertAsync("Yeni Güncelleme Mevcut", mesaj, "Tamam");
         }
@@ -255,18 +288,25 @@ public sealed class GuncellemeService
             Directory.CreateDirectory(icerikKlasoru);
 
             byte[] zipBytes = await _downloadHttp.GetByteArrayAsync(yamaUri);
+            if (!string.IsNullOrWhiteSpace(bilgi.YamaSha256))
+            {
+                string gercekHash = Convert.ToHexString(SHA256.HashData(zipBytes));
+                if (!gercekHash.Equals(bilgi.YamaSha256.Trim(), StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("Yama paketi SHA-256 güvenlik doğrulamasından geçemedi.");
+            }
             await File.WriteAllBytesAsync(zipYolu, zipBytes);
 
             durumBildir?.Invoke("Yama doğrulanıyor ve hazırlanıyor...");
             ZipFile.ExtractToDirectory(zipYolu, icerikKlasoru, overwriteFiles: true);
 
-            if (!File.Exists(Path.Combine(icerikKlasoru, "ekmekci.dll")))
-                throw new InvalidOperationException("İndirilen yama paketinde ekmekci.dll bulunamadı.");
+            string anaAdi = typeof(GuncellemeService).Assembly.GetName().Name ?? "ekmekci";
+            if (!File.Exists(Path.Combine(icerikKlasoru, $"{anaAdi}.dll")))
+                throw new InvalidOperationException($"İndirilen yama paketinde {anaAdi}.dll bulunamadı.");
 
             string uygulamaKlasoru = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             string? exeYolu = Environment.ProcessPath;
             if (string.IsNullOrWhiteSpace(exeYolu) || !File.Exists(exeYolu))
-                exeYolu = Path.Combine(uygulamaKlasoru, "ekmekci.exe");
+                exeYolu = Path.Combine(uygulamaKlasoru, $"{anaAdi}.exe");
 
             int mevcutPid = Environment.ProcessId;
             string scriptYolu = Path.Combine(Path.GetTempPath(), $"ekmekci_apply_{Guid.NewGuid():N}.ps1");

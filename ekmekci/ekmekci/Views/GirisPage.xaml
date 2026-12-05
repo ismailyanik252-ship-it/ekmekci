@@ -11,7 +11,8 @@
 
             <!-- BAŞLIK -->
             <VerticalStackLayout Spacing="6" Margin="0,16,0,4">
-                <Label Text="Ekmekçi"
+                <Label x:Name="LblGirisBaslik"
+                       Text="Ekmekçi"
                        TextColor="#F5F7FA"
                        FontSize="28"
                        FontAttributes="Bold"
@@ -20,6 +21,20 @@
                        TextColor="#9AA3B2"
                        FontSize="13"
                        HorizontalTextAlignment="Center" />
+                <Border x:Name="KartTestUyari"
+                        BackgroundColor="#2B1D08"
+                        Stroke="#D97706"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 12"
+                        Padding="12,8"
+                        Margin="0,6,0,0"
+                        IsVisible="False">
+                    <Label Text="TEST KLONU: Canlı verilerinizi korumak için burada ayrı bir 'Test Fırını' oluşturun veya test servis kodunuzu kullanın."
+                           TextColor="#FCD34D"
+                           FontSize="12"
+                           FontAttributes="Bold"
+                           HorizontalTextAlignment="Center" />
+                </Border>
             </VerticalStackLayout>
 
             <!-- 3 MOD SEKMESİ -->
@@ -42,7 +57,7 @@
                             Clicked="OnModYeniFirinClicked" />
                     <Button x:Name="BtnModServisci"
                             Grid.Column="1"
-                            Text="Servisçi"
+                            Text="Personel"
                             BackgroundColor="#222731"
                             TextColor="#9AA3B2"
                             FontSize="12.5"
@@ -105,27 +120,19 @@
                                FontSize="11.5" />
                     </VerticalStackLayout>
 
-                    <!-- 2. SERVİSÇİ GİRİŞİ (SADECE AD + SERVİS KODU) -->
+                    <!-- 2. TEK PERSONEL GİRİŞİ (SERVİSÇİ VEYA KASİYER — SADECE KOD İLE) -->
                     <VerticalStackLayout x:Name="PanelServisci" Spacing="10" IsVisible="False">
-                        <Label Text="Servisçi Girişi"
+                        <Label Text="Personel Girişi (Servisçi / Kasiyer)"
                                TextColor="#81C784"
                                FontSize="16"
                                FontAttributes="Bold" />
-                        <Label Text="Adınızı ve patronun paylaştığı servis kodunu girerek doğrudan fırına bağlanın."
+                        <Label Text="Patronun size özel oluşturduğu personel kodunu girin. Adınız, rolünüz (Servisçi veya Kasiyer) ve yetkileriniz otomatik yüklenir."
                                TextColor="#8A94A6"
                                FontSize="12" />
 
                         <Border BackgroundColor="#222731" Stroke="#2E3542" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,2">
-                            <Entry x:Name="EntryServisciAd"
-                                   Placeholder="Adınız (örn: Ahmet)"
-                                   PlaceholderColor="#6B7485"
-                                   TextColor="#F5F7FA"
-                                   BackgroundColor="Transparent" />
-                        </Border>
-
-                        <Border BackgroundColor="#222731" Stroke="#2E3542" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,2">
                             <Entry x:Name="EntryServisciKod"
-                                   Placeholder="Servis Kodu (örn: K7M4-X9P2-R5N8)"
+                                   Placeholder="Personel Kodu (örn: SRV-4A8F-9C2E veya KSY-...)"
                                    PlaceholderColor="#6B7485"
                                    TextColor="#FFCC80"
                                    FontAttributes="Bold"

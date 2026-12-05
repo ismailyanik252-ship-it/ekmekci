@@ -12,6 +12,12 @@ public partial class GirisPage : ContentPage
     public GirisPage()
     {
         InitializeComponent();
+        if (GuncellemeService.TestKlonuMu)
+        {
+            Title = "Ekmekçi TEST — Giriş";
+            LblGirisBaslik.Text = "Ekmekçi TEST";
+            KartTestUyari.IsVisible = true;
+        }
         ModuGuncelle(GirisModu.YeniFirin);
     }
 
@@ -33,7 +39,7 @@ public partial class GirisPage : ContentPage
         BtnDevam.Text = mod switch
         {
             GirisModu.YeniFirin => "Fırını Oluştur ve Başla",
-            GirisModu.Servisci => "Servis Kodu ile Bağlan",
+            GirisModu.Servisci => "Personel Kodu ile Bağlan",
             _ => "Patron Olarak Giriş Yap"
         };
         BtnDevam.BackgroundColor = mod switch
@@ -108,22 +114,16 @@ public partial class GirisPage : ContentPage
             }
             else if (_mod == GirisModu.Servisci)
             {
-                string ad = EntryServisciAd.Text?.Trim() ?? "";
                 string kod = EntryServisciKod.Text?.Trim().ToUpperInvariant() ?? "";
 
-                if (string.IsNullOrWhiteSpace(ad))
-                {
-                    DurumGoster("Lütfen adınızı girin.");
-                    return;
-                }
                 if (string.IsNullOrWhiteSpace(kod))
                 {
-                    DurumGoster("Lütfen patronun verdiği servis kodunu girin.");
+                    DurumGoster("Lütfen patronun size verdiği personel kodunu girin.");
                     return;
                 }
 
-                DurumGoster("Servis kodu doğrulanıyor...", hataMi: false);
-                var (bulunan, msg) = await SupabaseSyncService.Instance.ServisciGirisRpcAsync(kod);
+                DurumGoster("Personel kodu doğrulanıyor...", hataMi: false);
+                var (bulunan, msg) = await SupabaseSyncService.Instance.PersonelGirisRpcAsync(kod);
                 if (bulunan == null)
                 {
                     DurumGoster(msg);
@@ -131,14 +131,13 @@ public partial class GirisPage : ContentPage
                 }
 
                 await DatabaseService.Instance.TumOperasyonelVerileriTemizleAsync();
-                bulunan.Rol = "Servisci";
-                bulunan.KullaniciAdi = ad;
                 await DatabaseService.Instance.IsletmeAyarKaydetAsync(bulunan);
 
                 DurumGoster($"'{bulunan.FirinAdi}' verileri indiriliyor...", hataMi: false);
                 await SupabaseSyncService.Instance.EsitleAsync();
 
-                await DisplayAlertAsync("Bağlandı", $"'{bulunan.FirinAdi}' fırınına Servisçi ({ad}) olarak bağlandınız.", "Başla");
+                string rolAd = bulunan.KasiyerMu ? "Kasiyer" : "Servisçi";
+                await DisplayAlertAsync("Bağlandı", $"'{bulunan.FirinAdi}' fırınına {rolAd} ({bulunan.KullaniciAdi}) olarak bağlandınız.", "Başla");
                 await Shell.Current.GoToAsync("//MainPage");
             }
             else

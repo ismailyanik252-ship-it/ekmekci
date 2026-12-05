@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using ekmekci.Helpers;
 using ekmekci.Models;
 using ekmekci.Services;
@@ -428,7 +428,7 @@ public partial class MusteriYonetimPage : ContentPage
         foreach (var urun in _tumUrunler)
         {
             if (!_popupUrunKontrolleri.TryGetValue(urun.Id, out var kontrol)) continue;
-            decimal.TryParse(kontrol.FiyatEntry.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal fiyat);
+            ParaFormat.TryOku(kontrol.FiyatEntry.Text, out decimal fiyat);
             decimal eskiFiyat = mevcutListe.FirstOrDefault(x => x.UrunId == urun.Id)?.OzelFiyat ?? 0;
             decimal kayitFiyat = fiyatDegistirebilir ? Math.Max(0, fiyat) : eskiFiyat;
 
@@ -544,8 +544,9 @@ public partial class MusteriYonetimPage : ContentPage
         LblPopupBaslik.Text = yetkili ? "Müşteriyi Düzenle" : "Müşteri Detayları";
         EntryDukkanAd.Text = musteri.Ad;
         EntryDukkanAd.IsReadOnly = !yetkili;
-        EntryDevredenBorc.Text = musteri.DevredenBorc.ToString("0.##", CultureInfo.InvariantCulture);
-        EntryDevredenBorc.IsReadOnly = !yetkili;
+        bool devredenYetkili = _isletmeAyar == null || _isletmeAyar.PatronMu || _isletmeAyar.YetkiDevredenBorc;
+        EntryDevredenBorc.Text = ParaFormat.GirisMetni(musteri.DevredenBorc, sifirBos: false);
+        EntryDevredenBorc.IsReadOnly = !(yetkili && devredenYetkili);
         string grupAdi = _gruplar.FirstOrDefault(g => g.Id == musteri.GrupId)?.Ad ?? _gruplar.FirstOrDefault()?.Ad ?? "";
         PickerMusteriGrubu.SelectedItem = grupAdi;
         PickerMusteriGrubu.IsEnabled = yetkili;
@@ -613,7 +614,7 @@ public partial class MusteriYonetimPage : ContentPage
             });
             adStack.Children.Add(new Label
             {
-                Text = $"{grupAdi}  •  Devreden: {musteri.DevredenBorc:N0} ₺",
+                Text = $"{grupAdi}  •  Devreden: {ParaFormat.Sayi(musteri.DevredenBorc)} ₺",
                 TextColor = Color.FromArgb("#90CAF9"),
                 FontSize = 11
             });
@@ -672,7 +673,7 @@ public partial class MusteriYonetimPage : ContentPage
         }
 
         string ad = EntryDukkanAd.Text.Trim();
-        decimal.TryParse(EntryDevredenBorc.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal borc);
+        ParaFormat.TryOku(EntryDevredenBorc.Text, out decimal borc);
         string? seciliGrupAdi = PickerMusteriGrubu.SelectedItem?.ToString();
         int grupId = _gruplar.FirstOrDefault(g => g.Ad == seciliGrupAdi)?.Id
                      ?? _gruplar.FirstOrDefault()?.Id
@@ -921,7 +922,7 @@ public partial class MusteriYonetimPage : ContentPage
 
     private async void OnZamHizliDoldurClicked(object? sender, EventArgs e)
     {
-        if (!decimal.TryParse(EntryZamHizliFiyat.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal yeniFiyat)
+        if (!ParaFormat.TryOku(EntryZamHizliFiyat.Text, out decimal yeniFiyat)
             || yeniFiyat <= 0)
         {
             await DisplayAlertAsync("Geçersiz Fiyat", "Lütfen geçerli bir yeni fiyat girin (örn: 13).", "Tamam");

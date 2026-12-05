@@ -14,61 +14,117 @@ public class DatabaseService
     public static DatabaseService Instance => _instance ??= new DatabaseService();
 
     private SQLiteAsyncConnection? _db;
-    public string DbPath { get; } = Path.Combine(FileSystem.AppDataDirectory, "ekmekci.db");
+    private readonly SemaphoreSlim _initLock = new(1, 1);
+#if TEST_KLON
+    public const string DbDosyaAdi = "ekmekci_test.db";
+#else
+    public const string DbDosyaAdi = "ekmekci.db";
+#endif
+    public string DbPath { get; }
+    private readonly bool _syncTetikle;
+
+    public DatabaseService()
+    {
+        DbPath = Path.Combine(FileSystem.AppDataDirectory, DbDosyaAdi);
+        _syncTetikle = true;
+    }
+
+    internal DatabaseService(string ozelDbYolu, bool syncTetikle = false)
+    {
+        DbPath = ozelDbYolu;
+        _syncTetikle = syncTetikle;
+    }
 
     private async Task InitAsync()
     {
         if (_db != null) return;
 
-        _db = new SQLiteAsyncConnection(DbPath,
-            SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create | SQLiteOpenFlags.SharedCache);
-
-        await _db.CreateTableAsync<UrunCesidi>();
-        await _db.CreateTableAsync<Urun>();
-        await _db.CreateTableAsync<MusteriGrubu>();
-        await _db.CreateTableAsync<Musteri>();
-        await _db.CreateTableAsync<MusteriUrunAyar>();
-        await _db.CreateTableAsync<GunlukSatis>();
-        await _db.CreateTableAsync<Tahsilat>();
-
-        // Ana Kasa tabloları
-        await _db.CreateTableAsync<GunlukKasaGelir>();
-        await _db.CreateTableAsync<Tedarikci>();
-        await _db.CreateTableAsync<KasaUrunCesidi>();
-        await _db.CreateTableAsync<KasaUrun>();
-        await _db.CreateTableAsync<TedarikciUrunAyar>();
-        await _db.CreateTableAsync<TedarikciUrun>();
-        await _db.CreateTableAsync<GelenUrunKayit>();
-        await _db.CreateTableAsync<TedarikciOdeme>();
-        await _db.CreateTableAsync<Calisan>();
-        await _db.CreateTableAsync<CalisanOdeme>();
-        await _db.CreateTableAsync<GiderKategorisi>();
-        await _db.CreateTableAsync<GiderKaydi>();
-        await _db.CreateTableAsync<VeresiyeKisi>();
-        await _db.CreateTableAsync<VeresiyeHareket>();
-
-        // Tarihli fiyat geçmişi tabloları
-        await _db.CreateTableAsync<MusteriFiyatGecmisi>();
-        await _db.CreateTableAsync<TedarikciFiyatGecmisi>();
-
-        // İşletme, rol, yetki, bildirim ve sync tabloları
-        var mevcutSutunlar = await _db.GetTableInfoAsync(nameof(IsletmeAyar));
-        bool sayfaYetkileriYeniEklendi = mevcutSutunlar.Count > 0 && !mevcutSutunlar.Any(c => c.Name == nameof(IsletmeAyar.YetkiMusteriYonetim));
-        await _db.CreateTableAsync<IsletmeAyar>();
-        if (sayfaYetkileriYeniEklendi)
+        await _initLock.WaitAsync();
+        try
         {
-            await _db.ExecuteAsync(
-                "UPDATE IsletmeAyar SET YetkiMusteriYonetim = 1, YetkiUrunYonetim = 1, YetkiKontrolRapor = 1, YetkiZamYap = 1, YetkiFiyatDegistir = 1");
-        }
-        await _db.CreateTableAsync<DegisiklikBildirimi>();
-        await _db.CreateTableAsync<SyncSilinenKayit>();
+            if (_db != null) return;
 
-        // Önceki sürümlerden kalmış olabilecek sıfır tutarlı/adetli hayalet satırları temizle
-        await _db.ExecuteAsync("DELETE FROM Tahsilat WHERE Tutar <= 0");
-        await _db.ExecuteAsync("DELETE FROM TedarikciOdeme WHERE Tutar <= 0");
-        await _db.ExecuteAsync("DELETE FROM GunlukSatis WHERE VerilenAdet <= 0 AND IadeAdet <= 0");
-        await _db.ExecuteAsync("DELETE FROM GelenUrunKayit WHERE GelenAdet <= 0 AND IadeAdet <= 0");
-        await _db.ExecuteAsync("DELETE FROM VeresiyeHareket WHERE Tutar <= 0");
+            var conn = new SQLiteAsyncConnection(DbPath,
+                SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create | SQLiteOpenFlags.SharedCache);
+
+            await conn.ExecuteScalarAsync<string>("PRAGMA journal_mode=WAL;");
+            await conn.ExecuteAsync("PRAGMA synchronous=NORMAL;");
+            await conn.ExecuteScalarAsync<int>("PRAGMA busy_timeout=5000;");
+
+            await conn.CreateTableAsync<UrunCesidi>();
+            await conn.CreateTableAsync<Urun>();
+            await conn.CreateTableAsync<MusteriGrubu>();
+            await conn.CreateTableAsync<Musteri>();
+            await conn.CreateTableAsync<MusteriUrunAyar>();
+            await conn.CreateTableAsync<GunlukSatis>();
+            await conn.CreateTableAsync<Tahsilat>();
+
+            // Ana Kasa tabloları
+            await conn.CreateTableAsync<GunlukKasaGelir>();
+            await conn.CreateTableAsync<Tedarikci>();
+            await conn.CreateTableAsync<KasaUrunCesidi>();
+            await conn.CreateTableAsync<KasaUrun>();
+            await conn.CreateTableAsync<TedarikciUrunAyar>();
+            await conn.CreateTableAsync<TedarikciUrun>();
+            await conn.CreateTableAsync<GelenUrunKayit>();
+            await conn.CreateTableAsync<TedarikciOdeme>();
+            await conn.CreateTableAsync<Calisan>();
+            await conn.CreateTableAsync<CalisanOdeme>();
+            await conn.CreateTableAsync<GiderKategorisi>();
+            await conn.CreateTableAsync<GiderKaydi>();
+            await conn.CreateTableAsync<VeresiyeKisi>();
+            await conn.CreateTableAsync<VeresiyeHareket>();
+
+            // Tarihli fiyat geçmişi tabloları
+            await conn.CreateTableAsync<MusteriFiyatGecmisi>();
+            await conn.CreateTableAsync<TedarikciFiyatGecmisi>();
+
+            // İşletme, rol, yetki, personel, bildirim ve sync tabloları
+            var mevcutSutunlar = await conn.GetTableInfoAsync(nameof(IsletmeAyar));
+            bool sayfaYetkileriYeniEklendi = mevcutSutunlar.Count > 0 && !mevcutSutunlar.Any(c => c.Name == nameof(IsletmeAyar.YetkiMusteriYonetim));
+            bool yeniYetkilerEklendi = mevcutSutunlar.Count > 0 && !mevcutSutunlar.Any(c => c.Name == nameof(IsletmeAyar.YetkiSatisIade));
+            await conn.CreateTableAsync<IsletmeAyar>();
+            if (sayfaYetkileriYeniEklendi)
+            {
+                await conn.ExecuteAsync(
+                    "UPDATE IsletmeAyar SET YetkiMusteriYonetim = 1, YetkiUrunYonetim = 1, YetkiKontrolRapor = 1, YetkiZamYap = 1, YetkiFiyatDegistir = 1");
+            }
+            if (yeniYetkilerEklendi)
+            {
+                await conn.ExecuteAsync(
+                    "UPDATE IsletmeAyar SET YetkiSatisIade = 1, YetkiTahsilat = 1, YetkiKusuratSil = 1, YetkiDevredenBorc = 1, " +
+                    "YetkiTezgahGelir = 1, YetkiGelenUrun = 1, YetkiTedarikciOdeme = 1, YetkiTedarikciYonetim = 1, " +
+                    "YetkiTedarikciFiyat = 1, YetkiKasaUrunYonetim = 1, YetkiCalisan = 1, YetkiGider = 1, YetkiVeresiye = 1, YetkiKasaKontrol = 1");
+            }
+
+            await conn.CreateTableAsync<PersonelHesap>();
+
+            var bildirimSutunlar = await conn.GetTableInfoAsync(nameof(DegisiklikBildirimi));
+            bool kritikSutunYeni = bildirimSutunlar.Count > 0 && !bildirimSutunlar.Any(c => c.Name == nameof(DegisiklikBildirimi.KritikMi));
+            await conn.CreateTableAsync<DegisiklikBildirimi>();
+            if (kritikSutunYeni)
+            {
+                await conn.ExecuteAsync("UPDATE DegisiklikBildirimi SET KritikMi = 1, Modul = 'Servis'");
+            }
+            await conn.CreateTableAsync<SyncSilinenKayit>();
+
+            // Önceki sürümlerden kalmış olabilecek sıfır tutarlı/adetli hayalet satırları temizle
+            await conn.ExecuteAsync("DELETE FROM Tahsilat WHERE Tutar <= 0 AND KusuratSilinen <= 0");
+            await conn.ExecuteAsync("DELETE FROM TedarikciOdeme WHERE Tutar <= 0 AND KusuratSilinen <= 0");
+            await conn.ExecuteAsync("DELETE FROM GunlukSatis WHERE VerilenAdet <= 0 AND IadeAdet <= 0");
+            await conn.ExecuteAsync("DELETE FROM GelenUrunKayit WHERE GelenAdet <= 0 AND IadeAdet <= 0");
+            await conn.ExecuteAsync("DELETE FROM VeresiyeHareket WHERE Tutar <= 0");
+
+            // 90 günden eski işlem günlüğü kayıtlarını otomatik temizle
+            DateTime sinir = DateTime.Now.AddDays(-90);
+            await conn.ExecuteAsync("DELETE FROM DegisiklikBildirimi WHERE IslemTarihi < ?", sinir);
+
+            _db = conn;
+        }
+        finally
+        {
+            _initLock.Release();
+        }
     }
 
     internal async Task<SQLiteAsyncConnection> GetConnectionAsync()
@@ -77,9 +133,10 @@ public class DatabaseService
         return _db!;
     }
 
-    private static DateTime NowUtcVeEsitle()
+    private DateTime NowUtcVeEsitle()
     {
-        SupabaseSyncService.Instance.DegisiklikOldu();
+        if (_syncTetikle)
+            SupabaseSyncService.Instance.DegisiklikOldu();
         return DateTime.UtcNow;
     }
 
@@ -96,6 +153,19 @@ public class DatabaseService
     {
         var ayar = await IsletmeAyarGetirAsync();
         return ayar != null && ayar.Rol == "Patron";
+    }
+
+    public async Task<bool> KasiyerMiAsync()
+    {
+        var ayar = await IsletmeAyarGetirAsync();
+        return ayar != null && ayar.Rol == "Kasiyer";
+    }
+
+    public async Task<bool> YetkiliMiAsync(Func<IsletmeAyar, bool> kontrol)
+    {
+        var ayar = await IsletmeAyarGetirAsync();
+        if (ayar == null || ayar.PatronMu) return true;
+        return kontrol(ayar);
     }
 
     public async Task IsletmeAyarKaydetAsync(IsletmeAyar ayar)
@@ -145,6 +215,7 @@ public class DatabaseService
         await _db.DeleteAllAsync<VeresiyeKisi>();
         await _db.DeleteAllAsync<VeresiyeHareket>();
         await _db.DeleteAllAsync<DegisiklikBildirimi>();
+        await _db.DeleteAllAsync<PersonelHesap>();
         await _db.DeleteAllAsync<SyncSilinenKayit>();
     }
 
@@ -156,8 +227,8 @@ public class DatabaseService
 
     public static string YeniServisKoduUret(string? _ = null)
     {
-        // Karışabilecek karakterler (0/O, 1/I/L) hariç 32 karakterli kriptografik alfabe -> 4-4-4 (60-bit entropi)
-        const string alfabe = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        // Karışabilecek karakterler (0/O, 1/I/L) hariç 31 karakterli kriptografik alfabe -> 4-4-4
+        const string alfabe = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
         Span<char> blok = stackalloc char[14];
         for (int i = 0; i < 14; i++)
         {
@@ -182,27 +253,91 @@ public class DatabaseService
         SupabaseSyncService.Instance.DegisiklikOldu();
     }
 
-    // --- GEÇMİŞ GÜN DEĞİŞİKLİK BİLDİRİMLERİ ---
+    // --- İŞLEM GÜNLÜĞÜ VE KRİTİK DEĞİŞİKLİK BİLDİRİMLERİ ---
     public async Task BildirimEkleAsync(DegisiklikBildirimi bildirim)
     {
         await InitAsync();
         if (string.IsNullOrWhiteSpace(bildirim.SyncId))
             bildirim.SyncId = Guid.NewGuid().ToString("N");
+        if (string.IsNullOrWhiteSpace(bildirim.Rol))
+        {
+            var ayar = await IsletmeAyarGetirAsync();
+            bildirim.Rol = ayar?.Rol ?? "Patron";
+            if (string.IsNullOrWhiteSpace(bildirim.YapanKisi))
+                bildirim.YapanKisi = ayar?.KullaniciAdi ?? "Patron";
+        }
         bildirim.GuncellenmeTarihi = NowUtcVeEsitle();
         await _db!.InsertAsync(bildirim);
     }
 
-    public async Task<List<DegisiklikBildirimi>> BildirimleriGetirAsync()
+    public async Task IslemLoglaAsync(
+        string modul,
+        string kategori,
+        string baslik,
+        string eskiDeger,
+        string yeniDeger,
+        string? hedefTarihIso = null,
+        bool kritikMi = false)
+    {
+        var ayar = await IsletmeAyarGetirAsync();
+        await BildirimEkleAsync(new DegisiklikBildirimi
+        {
+            YapanKisi = string.IsNullOrWhiteSpace(ayar?.KullaniciAdi) ? "Patron" : ayar.KullaniciAdi,
+            Rol = string.IsNullOrWhiteSpace(ayar?.Rol) ? "Patron" : ayar.Rol,
+            Modul = modul,
+            KritikMi = kritikMi,
+            IslemTarihi = DateTime.Now,
+            HedefTarih = string.IsNullOrWhiteSpace(hedefTarihIso) ? DateTime.Today.ToString("yyyy-MM-dd") : hedefTarihIso,
+            Kategori = kategori,
+            Baslik = baslik,
+            EskiDeger = eskiDeger ?? string.Empty,
+            YeniDeger = yeniDeger ?? string.Empty,
+            OkunduMu = !kritikMi // Normal günlük işlem logları kritik okunmamış rozetini şişirmez
+        });
+    }
+
+    public async Task<List<DegisiklikBildirimi>> BildirimleriGetirAsync(bool? sadeceKritik = null)
     {
         await InitAsync();
         var liste = await _db!.Table<DegisiklikBildirimi>().ToListAsync();
+        if (sadeceKritik.HasValue)
+            liste = liste.Where(x => x.KritikMi == sadeceKritik.Value).ToList();
         return liste.OrderByDescending(x => x.IslemTarihi).ThenByDescending(x => x.Id).ToList();
     }
 
     public async Task<int> OkunmamisBildirimSayisiGetirAsync()
     {
         await InitAsync();
-        return await _db!.Table<DegisiklikBildirimi>().Where(x => !x.OkunduMu).CountAsync();
+        return await _db!.Table<DegisiklikBildirimi>().Where(x => x.KritikMi && !x.OkunduMu).CountAsync();
+    }
+
+    public async Task<int> EskiLoglariTemizleAsync(int gun = 90)
+    {
+        await InitAsync();
+        DateTime sinir = DateTime.Now.AddDays(-Math.Max(gun, 7));
+        return await _db!.ExecuteAsync("DELETE FROM DegisiklikBildirimi WHERE IslemTarihi < ?", sinir);
+    }
+
+    public async Task<List<PersonelHesap>> PersonelleriYerelGetirAsync(string? rol = null)
+    {
+        await InitAsync();
+        var q = _db!.Table<PersonelHesap>();
+        var liste = string.IsNullOrWhiteSpace(rol)
+            ? await q.ToListAsync()
+            : await q.Where(x => x.Rol == rol).ToListAsync();
+        return liste.OrderByDescending(x => x.AktifMi).ThenBy(x => x.Ad, TrIgnoreCase).ToList();
+    }
+
+    public async Task PersonelleriYerelKaydetAsync(IEnumerable<PersonelHesap> liste, string? rol = null)
+    {
+        await InitAsync();
+        if (string.IsNullOrWhiteSpace(rol))
+            await _db!.DeleteAllAsync<PersonelHesap>();
+        else
+            await _db!.ExecuteAsync("DELETE FROM PersonelHesap WHERE Rol = ?", rol);
+
+        foreach (var p in liste)
+            await _db.InsertOrReplaceAsync(p);
     }
 
     public async Task BildirimOkunduIsaretleAsync(int id)
@@ -479,15 +614,30 @@ public class DatabaseService
     }
 
     // --- GÜNLÜK SATIŞ VE TAHSİLAT ---
+    private static List<GunlukSatis> TemizleSatis(List<GunlukSatis> liste)
+    {
+        foreach (var s in liste) s.BirimFiyat = R2(s.BirimFiyat);
+        return liste;
+    }
+
+    private static List<GelenUrunKayit> TemizleGelen(List<GelenUrunKayit> liste)
+    {
+        foreach (var g in liste) g.BirimFiyat = R2(g.BirimFiyat);
+        return liste;
+    }
+
     public async Task<List<GunlukSatis>> GunlukSatislariGetirAsync(string tarihIso)
     {
         await InitAsync();
-        return await _db!.Table<GunlukSatis>().Where(x => x.Tarih == tarihIso).ToListAsync();
+        return TemizleSatis(await _db!.Table<GunlukSatis>().Where(x => x.Tarih == tarihIso).ToListAsync());
     }
 
     public async Task GunlukSatisKaydetAsync(GunlukSatis satis)
     {
         await InitAsync();
+        satis.VerilenAdet = Math.Max(0, satis.VerilenAdet);
+        satis.IadeAdet = Math.Max(0, satis.IadeAdet);
+        satis.BirimFiyat = Math.Max(0m, R2(satis.BirimFiyat));
         satis.GuncellenmeTarihi = NowUtcVeEsitle();
         var mevcut = await _db!.Table<GunlukSatis>()
             .FirstOrDefaultAsync(x => x.Tarih == satis.Tarih && x.MusteriId == satis.MusteriId && x.UrunId == satis.UrunId);
@@ -516,10 +666,24 @@ public class DatabaseService
         }
     }
 
+    private static decimal R2(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
+
+    private static List<Tahsilat> TemizleTahsilat(List<Tahsilat> liste)
+    {
+        foreach (var t in liste) { t.Tutar = R2(t.Tutar); t.KusuratSilinen = R2(t.KusuratSilinen); }
+        return liste;
+    }
+
+    private static List<TedarikciOdeme> TemizleTedOdeme(List<TedarikciOdeme> liste)
+    {
+        foreach (var o in liste) { o.Tutar = R2(o.Tutar); o.KusuratSilinen = R2(o.KusuratSilinen); }
+        return liste;
+    }
+
     public async Task<List<Tahsilat>> GunlukTahsilatlariGetirAsync(string tarihIso)
     {
         await InitAsync();
-        return await _db!.Table<Tahsilat>().Where(x => x.Tarih == tarihIso).ToListAsync();
+        return TemizleTahsilat(await _db!.Table<Tahsilat>().Where(x => x.Tarih == tarihIso).ToListAsync());
     }
 
     public async Task TahsilatKaydetAsync(Tahsilat tahsilat)
@@ -547,6 +711,19 @@ public class DatabaseService
             // SQLite'in resmi online yedekleme API'si (açık bağlantıda kilit/WAL hatası vermez)
             await _db!.BackupAsync(geciciDbYolu);
 
+            // GÜVENLİK: Paylaşılabilecek yedek dosyasından canlı oturum token'ı, PIN hash ve personel önbelleğini temizle
+            var temizDb = new SQLiteAsyncConnection(geciciDbYolu, SQLiteOpenFlags.ReadWrite);
+            try
+            {
+                await temizDb.ExecuteAsync("UPDATE IsletmeAyar SET OturumToken = '', PatronPinHash = ''");
+                await temizDb.ExecuteAsync("DELETE FROM PersonelHesap");
+            }
+            catch { }
+            finally
+            {
+                await temizDb.CloseAsync();
+            }
+
             if (File.Exists(zipYolu)) File.Delete(zipYolu);
 
             using var archive = ZipFile.Open(zipYolu, ZipArchiveMode.Create);
@@ -566,27 +743,31 @@ public class DatabaseService
         await InitAsync();
         await _db!.ExecuteAsync("VACUUM;");
     }
-    public async Task GunlukTahsilatKaydetVeyaGuncelleAsync(string tarihIso, int musteriId, decimal tutar, string odemeTipi)
+    public async Task GunlukTahsilatKaydetVeyaGuncelleAsync(string tarihIso, int musteriId, decimal tutar, string odemeTipi, decimal kusuratSilinen = 0m)
     {
         await InitAsync();
+        tutar = Math.Round(Math.Max(0m, tutar), 2, MidpointRounding.AwayFromZero);
+        kusuratSilinen = Math.Clamp(Math.Round(kusuratSilinen, 2, MidpointRounding.AwayFromZero), 0m, 5m);
+
         var mevcut = await _db!.Table<Tahsilat>()
             .FirstOrDefaultAsync(x => x.Tarih == tarihIso && x.MusteriId == musteriId && x.OdemeTipi == odemeTipi);
 
         if (mevcut == null)
         {
-            if (tutar > 0)
+            if (tutar > 0 || kusuratSilinen > 0)
             {
                 await _db.InsertAsync(new Tahsilat
                 {
                     Tarih = tarihIso,
                     MusteriId = musteriId,
                     Tutar = tutar,
+                    KusuratSilinen = kusuratSilinen,
                     OdemeTipi = odemeTipi,
                     GuncellenmeTarihi = NowUtcVeEsitle()
                 });
             }
         }
-        else if (tutar <= 0)
+        else if (tutar <= 0 && kusuratSilinen <= 0)
         {
             await SyncSilinenKayitEkleAsync("tahsilat", mevcut.SyncId);
             await _db.DeleteAsync(mevcut);
@@ -594,16 +775,19 @@ public class DatabaseService
         else
         {
             mevcut.Tutar = tutar;
+            mevcut.KusuratSilinen = kusuratSilinen;
             mevcut.GuncellenmeTarihi = NowUtcVeEsitle();
             await _db.UpdateAsync(mevcut);
         }
     }
 
-    public async Task GunlukTahsilatNakitIbanKaydetAsync(string tarihIso, int musteriId, decimal nakitTutar, decimal ibanTutar)
+    public async Task GunlukTahsilatNakitIbanKaydetAsync(string tarihIso, int musteriId, decimal nakitTutar, decimal ibanTutar, decimal kusuratSilinen = 0m)
     {
         await InitAsync();
-        await GunlukTahsilatKaydetVeyaGuncelleAsync(tarihIso, musteriId, nakitTutar, "Nakit");
-        await GunlukTahsilatKaydetVeyaGuncelleAsync(tarihIso, musteriId, ibanTutar, "IBAN");
+        decimal nakitKusurat = nakitTutar > 0 || ibanTutar <= 0 ? kusuratSilinen : 0m;
+        decimal ibanKusurat = nakitTutar <= 0 && ibanTutar > 0 ? kusuratSilinen : 0m;
+        await GunlukTahsilatKaydetVeyaGuncelleAsync(tarihIso, musteriId, nakitTutar, "Nakit", nakitKusurat);
+        await GunlukTahsilatKaydetVeyaGuncelleAsync(tarihIso, musteriId, ibanTutar, "IBAN", ibanKusurat);
     }
 
     public async Task<decimal> MusteriGuncelBorcGetirAsync(Musteri musteri, string tarihIso)
@@ -618,9 +802,9 @@ public class DatabaseService
             musteri.Id, tarihIso);
 
         decimal toplamSatis = satislar.Sum(s => (s.VerilenAdet - s.IadeAdet) * s.BirimFiyat);
-        decimal toplamTahsilat = tahsilatlar.Sum(t => t.Tutar);
+        decimal toplamCariDusum = tahsilatlar.Sum(t => t.CariDusum);
 
-        return musteri.DevredenBorc + toplamSatis - toplamTahsilat;
+        return Math.Round(musteri.DevredenBorc + toplamSatis - toplamCariDusum, 2, MidpointRounding.AwayFromZero);
     }
 
     // --- RAPORLAMA SORGULARI ---
@@ -633,49 +817,49 @@ public class DatabaseService
     public async Task<List<GunlukSatis>> GunlukSatislariTarihAraligindaGetirAsync(string baslangicIso, string bitisIso)
     {
         await InitAsync();
-        return await _db!.QueryAsync<GunlukSatis>(
+        return TemizleSatis(await _db!.QueryAsync<GunlukSatis>(
             "SELECT * FROM GunlukSatis WHERE Tarih >= ? AND Tarih <= ?",
-            baslangicIso, bitisIso);
+            baslangicIso, bitisIso));
     }
 
     public async Task<List<Tahsilat>> TahsilatlariTarihAraligindaGetirAsync(string baslangicIso, string bitisIso)
     {
         await InitAsync();
-        return await _db!.QueryAsync<Tahsilat>(
+        return TemizleTahsilat(await _db!.QueryAsync<Tahsilat>(
             "SELECT * FROM Tahsilat WHERE Tarih >= ? AND Tarih <= ?",
-            baslangicIso, bitisIso);
+            baslangicIso, bitisIso));
     }
 
     public async Task<List<GunlukSatis>> TumSatislariTariheKadarGetirAsync(string tarihIso)
     {
         await InitAsync();
-        return await _db!.QueryAsync<GunlukSatis>(
+        return TemizleSatis(await _db!.QueryAsync<GunlukSatis>(
             "SELECT * FROM GunlukSatis WHERE Tarih <= ?",
-            tarihIso);
+            tarihIso));
     }
 
     public async Task<List<Tahsilat>> TumTahsilatlariTariheKadarGetirAsync(string tarihIso)
     {
         await InitAsync();
-        return await _db!.QueryAsync<Tahsilat>(
+        return TemizleTahsilat(await _db!.QueryAsync<Tahsilat>(
             "SELECT * FROM Tahsilat WHERE Tarih <= ?",
-            tarihIso);
+            tarihIso));
     }
 
     public async Task<List<GunlukSatis>> MusteriAylikSatislariGetirAsync(int musteriId, string baslangicIso, string bitisIso)
     {
         await InitAsync();
-        return await _db!.QueryAsync<GunlukSatis>(
+        return TemizleSatis(await _db!.QueryAsync<GunlukSatis>(
             "SELECT * FROM GunlukSatis WHERE MusteriId = ? AND Tarih >= ? AND Tarih <= ?",
-            musteriId, baslangicIso, bitisIso);
+            musteriId, baslangicIso, bitisIso));
     }
 
     public async Task<List<Tahsilat>> MusteriAylikTahsilatlariGetirAsync(int musteriId, string baslangicIso, string bitisIso)
     {
         await InitAsync();
-        return await _db!.QueryAsync<Tahsilat>(
+        return TemizleTahsilat(await _db!.QueryAsync<Tahsilat>(
             "SELECT * FROM Tahsilat WHERE MusteriId = ? AND Tarih >= ? AND Tarih <= ?",
-            musteriId, baslangicIso, bitisIso);
+            musteriId, baslangicIso, bitisIso));
     }
 
     public async Task<decimal> MusteriOncekiDevirBorcuGetirAsync(Musteri musteri, string baslangicIso)
@@ -690,9 +874,9 @@ public class DatabaseService
             musteri.Id, baslangicIso);
 
         decimal toplamSatis = satislar.Sum(s => (s.VerilenAdet - s.IadeAdet) * s.BirimFiyat);
-        decimal toplamTahsilat = tahsilatlar.Sum(t => t.Tutar);
+        decimal toplamCariDusum = tahsilatlar.Sum(t => t.CariDusum);
 
-        return musteri.DevredenBorc + toplamSatis - toplamTahsilat;
+        return Math.Round(musteri.DevredenBorc + toplamSatis - toplamCariDusum, 2, MidpointRounding.AwayFromZero);
     }
 
     // --- TARİHLİ FİYAT GEÇMİŞİ VE ZAM YÖNETİMİ (SERVİS & ANA KASA) ---
@@ -1155,11 +1339,15 @@ public class DatabaseService
 
                 if (dbEntry == null)
                     throw new InvalidOperationException("ZIP arşivi içinde geçerli bir .db dosyası bulunamadı.");
+                if (dbEntry.Length > 250L * 1024 * 1024)
+                    throw new InvalidOperationException("Yedek dosyası boyutu güvenlik sınırını (250 MB) aşıyor.");
 
                 dbEntry.ExtractToFile(geciciDbYolu, overwrite: true);
             }
             else
             {
+                if (new FileInfo(kaynakYolu).Length > 250L * 1024 * 1024)
+                    throw new InvalidOperationException("Yedek dosyası boyutu güvenlik sınırını (250 MB) aşıyor.");
                 File.Copy(kaynakYolu, geciciDbYolu, overwrite: true);
             }
 
@@ -1173,8 +1361,24 @@ public class DatabaseService
                     throw new InvalidOperationException("Seçilen dosya geçerli bir SQLite veritabanı değil.");
             }
 
+            // Canlı veritabanına dokunmadan önce geçici DB'de bütünlük kontrolü yap
+            var dogrulamaDb = new SQLiteAsyncConnection(geciciDbYolu, SQLiteOpenFlags.ReadOnly);
+            try
+            {
+                string checkSonuc = await dogrulamaDb.ExecuteScalarAsync<string>("PRAGMA quick_check;");
+                if (!string.Equals(checkSonuc, "ok", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException($"Yedek veritabanı bozuk (bütünlük kontrolü: {checkSonuc}).");
+            }
+            finally
+            {
+                await dogrulamaDb.CloseAsync();
+            }
+
+            // Mevcut cihazın aktif oturum ve Supabase ayarlarını koru (yedekteki boş/farklı oturum aktif oturumu ezmesin)
+            IsletmeAyar? mevcutOturum = null;
             if (_db != null)
             {
+                try { mevcutOturum = await _db.FindAsync<IsletmeAyar>(1); } catch { }
                 await _db.CloseAsync();
                 _db = null;
             }
@@ -1189,6 +1393,11 @@ public class DatabaseService
 
                 File.Copy(geciciDbYolu, DbPath, overwrite: true);
                 await InitAsync();
+
+                if (mevcutOturum != null && !string.IsNullOrWhiteSpace(mevcutOturum.IsletmeId))
+                {
+                    await IsletmeAyarKaydetAsync(mevcutOturum);
+                }
 
                 if (File.Exists(guvenlikYedekYolu))
                     File.Delete(guvenlikYedekYolu);
@@ -1512,23 +1721,23 @@ public class DatabaseService
     public async Task<List<GelenUrunKayit>> GunlukGelenUrunleriGetirAsync(string tarihIso)
     {
         await InitAsync();
-        return await _db!.Table<GelenUrunKayit>().Where(x => x.Tarih == tarihIso).ToListAsync();
+        return TemizleGelen(await _db!.Table<GelenUrunKayit>().Where(x => x.Tarih == tarihIso).ToListAsync());
     }
 
     public async Task<List<GelenUrunKayit>> GelenUrunlerAralikGetirAsync(string baslangicIso, string bitisIso)
     {
         await InitAsync();
-        return await _db!.QueryAsync<GelenUrunKayit>(
+        return TemizleGelen(await _db!.QueryAsync<GelenUrunKayit>(
             "SELECT * FROM GelenUrunKayit WHERE Tarih >= ? AND Tarih <= ?",
-            baslangicIso, bitisIso);
+            baslangicIso, bitisIso));
     }
 
     public async Task<List<GelenUrunKayit>> TumGelenUrunlerTariheKadarGetirAsync(string tarihIso)
     {
         await InitAsync();
-        return await _db!.QueryAsync<GelenUrunKayit>(
+        return TemizleGelen(await _db!.QueryAsync<GelenUrunKayit>(
             "SELECT * FROM GelenUrunKayit WHERE Tarih <= ?",
-            tarihIso);
+            tarihIso));
     }
 
     public async Task<decimal> TedarikciOncekiDevirBorcuGetirAsync(Tedarikci tedarikci, string baslangicIso)
@@ -1543,13 +1752,16 @@ public class DatabaseService
             tedarikci.Id, baslangicIso);
 
         decimal toplamAlim = gelenler.Sum(g => (g.GelenAdet - g.IadeAdet) * g.BirimFiyat);
-        decimal toplamOdeme = odemeler.Sum(o => o.Tutar);
-        return tedarikci.DevredenBorc + toplamAlim - toplamOdeme;
+        decimal toplamOdeme = odemeler.Sum(o => o.CariDusum);
+        return Math.Round(tedarikci.DevredenBorc + toplamAlim - toplamOdeme, 2, MidpointRounding.AwayFromZero);
     }
 
     public async Task GelenUrunKaydetAsync(GelenUrunKayit kayit)
     {
         await InitAsync();
+        kayit.GelenAdet = Math.Max(0, kayit.GelenAdet);
+        kayit.IadeAdet = Math.Max(0, kayit.IadeAdet);
+        kayit.BirimFiyat = Math.Max(0m, R2(kayit.BirimFiyat));
         kayit.GuncellenmeTarihi = NowUtcVeEsitle();
         GelenUrunKayit? mevcut;
         if (kayit.KasaUrunId > 0)
@@ -1590,47 +1802,53 @@ public class DatabaseService
     public async Task<List<TedarikciOdeme>> GunlukTedarikciOdemeleriGetirAsync(string tarihIso)
     {
         await InitAsync();
-        return await _db!.Table<TedarikciOdeme>().Where(x => x.Tarih == tarihIso).ToListAsync();
+        return TemizleTedOdeme(await _db!.Table<TedarikciOdeme>().Where(x => x.Tarih == tarihIso).ToListAsync());
     }
 
     public async Task<List<TedarikciOdeme>> TedarikciOdemeleriAralikGetirAsync(string baslangicIso, string bitisIso)
     {
         await InitAsync();
-        return await _db!.QueryAsync<TedarikciOdeme>(
+        return TemizleTedOdeme(await _db!.QueryAsync<TedarikciOdeme>(
             "SELECT * FROM TedarikciOdeme WHERE Tarih >= ? AND Tarih <= ?",
-            baslangicIso, bitisIso);
+            baslangicIso, bitisIso));
     }
 
     public async Task<List<TedarikciOdeme>> TumTedarikciOdemeleriTariheKadarGetirAsync(string tarihIso)
     {
         await InitAsync();
-        return await _db!.QueryAsync<TedarikciOdeme>(
+        return TemizleTedOdeme(await _db!.QueryAsync<TedarikciOdeme>(
             "SELECT * FROM TedarikciOdeme WHERE Tarih <= ?",
-            tarihIso);
+            tarihIso));
     }
 
-    public async Task TedarikciOdemeNakitIbanKaydetAsync(string tarihIso, int tedarikciId, decimal nakitTutar, decimal ibanTutar)
+    public async Task TedarikciOdemeNakitIbanKaydetAsync(string tarihIso, int tedarikciId, decimal nakitTutar, decimal ibanTutar, decimal kusuratSilinen = 0m)
     {
         await InitAsync();
-        await TedarikciOdemeKaydetVeyaGuncelleAsync(tarihIso, tedarikciId, nakitTutar, "Nakit");
-        await TedarikciOdemeKaydetVeyaGuncelleAsync(tarihIso, tedarikciId, ibanTutar, "IBAN");
+        decimal nakitKusurat = nakitTutar > 0 || ibanTutar <= 0 ? kusuratSilinen : 0m;
+        decimal ibanKusurat = nakitTutar <= 0 && ibanTutar > 0 ? kusuratSilinen : 0m;
+        await TedarikciOdemeKaydetVeyaGuncelleAsync(tarihIso, tedarikciId, nakitTutar, "Nakit", nakitKusurat);
+        await TedarikciOdemeKaydetVeyaGuncelleAsync(tarihIso, tedarikciId, ibanTutar, "IBAN", ibanKusurat);
     }
 
-    public async Task TedarikciOdemeKaydetVeyaGuncelleAsync(string tarihIso, int tedarikciId, decimal tutar, string odemeTipi)
+    public async Task TedarikciOdemeKaydetVeyaGuncelleAsync(string tarihIso, int tedarikciId, decimal tutar, string odemeTipi, decimal kusuratSilinen = 0m)
     {
         await InitAsync();
+        tutar = Math.Round(Math.Max(0m, tutar), 2, MidpointRounding.AwayFromZero);
+        kusuratSilinen = Math.Clamp(Math.Round(kusuratSilinen, 2, MidpointRounding.AwayFromZero), 0m, 5m);
+
         var mevcut = await _db!.Table<TedarikciOdeme>()
             .FirstOrDefaultAsync(x => x.Tarih == tarihIso && x.TedarikciId == tedarikciId && x.OdemeTipi == odemeTipi);
 
         if (mevcut == null)
         {
-            if (tutar > 0)
+            if (tutar > 0 || kusuratSilinen > 0)
             {
                 await _db.InsertAsync(new TedarikciOdeme
                 {
                     Tarih = tarihIso,
                     TedarikciId = tedarikciId,
                     Tutar = tutar,
+                    KusuratSilinen = kusuratSilinen,
                     OdemeTipi = odemeTipi,
                     GuncellenmeTarihi = NowUtcVeEsitle()
                 });
@@ -1638,7 +1856,7 @@ public class DatabaseService
         }
         else
         {
-            if (tutar <= 0)
+            if (tutar <= 0 && kusuratSilinen <= 0)
             {
                 await SyncSilinenKayitEkleAsync("tedarikci_odeme", mevcut.SyncId);
                 await _db.DeleteAsync(mevcut);
@@ -1646,6 +1864,7 @@ public class DatabaseService
             else
             {
                 mevcut.Tutar = tutar;
+                mevcut.KusuratSilinen = kusuratSilinen;
                 mevcut.GuncellenmeTarihi = NowUtcVeEsitle();
                 await _db.UpdateAsync(mevcut);
             }

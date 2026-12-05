@@ -11,6 +11,22 @@
                              MaximumWidthRequest="520"
                              HorizontalOptions="Fill">
 
+            <!-- TEST KLONU BANDI (Sadece TEST_KLON derlemesinde görünür) -->
+            <Border x:Name="KartTestModu"
+                    BackgroundColor="#2B1D08"
+                    Stroke="#D97706"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 12"
+                    Padding="12,8"
+                    IsVisible="False">
+                <Label x:Name="LblTestModu"
+                       Text="TEST KLONU  •  Yeni özellikler burada denenir (ekmekci_test.db)"
+                       TextColor="#FCD34D"
+                       FontSize="12"
+                       FontAttributes="Bold"
+                       HorizontalTextAlignment="Center" />
+            </Border>
+
             <!-- Üst Başlık, Fırın/Rol ve Eşitleme Durumu -->
             <VerticalStackLayout Spacing="6" Margin="4,0,4,12">
                 <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
@@ -123,7 +139,8 @@
             </Border>
 
             <!-- 2. SERVİS -->
-            <Border BackgroundColor="#1976D2"
+            <Border x:Name="KartServis"
+                    BackgroundColor="#1976D2"
                     Stroke="#42A5F5"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 20"
@@ -163,6 +180,55 @@
                            VerticalOptions="Center" />
                 </Grid>
             </Border>
+
+            <!-- 2A. SERVİSÇİ VE KASİYER KONTROLÜ (SADECE PATRON GÖRÜR) -->
+            <Grid x:Name="GridPersonelYonetim" ColumnDefinitions="*, *" ColumnSpacing="10">
+                <Border x:Name="KartServisciYonetim"
+                        Grid.Column="0"
+                        BackgroundColor="#191C22"
+                        Stroke="#2F6DB5"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 18"
+                        Padding="14,14"
+                        MinimumHeightRequest="76">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnServisciYonetimClicked" />
+                        <PointerGestureRecognizer PointerEntered="OnKartHoverGirdi" PointerExited="OnKartHoverCikti" />
+                    </Border.GestureRecognizers>
+                    <VerticalStackLayout Spacing="4" VerticalOptions="Center">
+                        <Label Text="🔑 Servisçi Kontrol"
+                               TextColor="#90CAF9"
+                               FontSize="15"
+                               FontAttributes="Bold" />
+                        <Label Text="Kod üretme ve yetki ayarları"
+                               TextColor="#9AA3B2"
+                               FontSize="11.5" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border x:Name="KartKasiyerYonetim"
+                        Grid.Column="1"
+                        BackgroundColor="#191C22"
+                        Stroke="#348B5B"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 18"
+                        Padding="14,14"
+                        MinimumHeightRequest="76">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnKasiyerYonetimClicked" />
+                        <PointerGestureRecognizer PointerEntered="OnKartHoverGirdi" PointerExited="OnKartHoverCikti" />
+                    </Border.GestureRecognizers>
+                    <VerticalStackLayout Spacing="4" VerticalOptions="Center">
+                        <Label Text="🧾 Kasiyer Kontrol"
+                               TextColor="#A5D6A7"
+                               FontSize="15"
+                               FontAttributes="Bold" />
+                        <Label Text="Kasiyer kodu ve kasa yetkileri"
+                               TextColor="#9AA3B2"
+                               FontSize="11.5" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
 
             <!-- 2B. DEĞİŞİKLİK BİLDİRİMLERİ (SADECE PATRON GÖRÜR) -->
             <Border x:Name="KartBildirimler"

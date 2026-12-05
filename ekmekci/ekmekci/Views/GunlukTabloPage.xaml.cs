@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using ekmekci.Helpers;
 using ekmekci.Models;
 using ekmekci.Services;
@@ -39,6 +39,9 @@ public partial class GunlukTabloPage : ContentPage
     private Musteri? _aktifMusteri;
     private Urun? _aktifUrun;
     private decimal _aktifBirimFiyat;
+    private decimal _aktifGunlukTutar;
+    private decimal _aktifToplamBorc;
+    private decimal _aktifKusuratFarki;
     private List<int> _aktifSeferler = new();
 
     // Müşteri hızlı ayar popup durumu
@@ -142,7 +145,7 @@ public partial class GunlukTabloPage : ContentPage
 
         var tahsilatToplamByMusteri = tumTahsilatlar
             .GroupBy(t => t.MusteriId)
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.Tutar));
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.CariDusum));
 
         _sonTarihIso = tarih;
         _sonSatisToplamByMusteri = satisToplamByMusteri;
@@ -191,7 +194,7 @@ public partial class GunlukTabloPage : ContentPage
                 HorizontalTextAlignment = TextAlignment.Center,
                 VerticalTextAlignment = TextAlignment.Center
             }, 0, 0);
-            LblGunToplamAlinan.Text = $"{_gunlukTahsilatlar.Sum(t => t.Tutar):N0} ₺";
+            LblGunToplamAlinan.Text = $"{ParaFormat.Sayi(_gunlukTahsilatlar.Sum(t => t.Tutar))} ₺";
             return;
         }
 
@@ -379,7 +382,7 @@ public partial class GunlukTabloPage : ContentPage
                 StrokeThickness = 0,
                 Content = new Label
                 {
-                    Text = $"{gunlukTutar:N0} ₺",
+                    Text = $"{ParaFormat.Sayi(gunlukTutar)} ₺",
                     TextColor = Color.FromArgb("#90CAF9"),
                     FontSize = 13,
                     FontAttributes = FontAttributes.Bold,
@@ -392,6 +395,7 @@ public partial class GunlukTabloPage : ContentPage
             var musteriTahsilatlari = _gunlukTahsilatlar.Where(x => x.MusteriId == musteri.Id).ToList();
             decimal nakitAlinan = musteriTahsilatlari.Where(x => x.OdemeTipi != "IBAN").Sum(x => x.Tutar);
             decimal ibanAlinan = musteriTahsilatlari.Where(x => x.OdemeTipi == "IBAN").Sum(x => x.Tutar);
+            decimal gunKusurat = musteriTahsilatlari.Sum(x => x.KusuratSilinen);
             decimal alinan = nakitAlinan + ibanAlinan;
 
             string tipEk = (nakitAlinan > 0, ibanAlinan > 0) switch
@@ -400,7 +404,8 @@ public partial class GunlukTabloPage : ContentPage
                 (false, true) => " (İ)",
                 _ => ""
             };
-            string alinanMetin = alinan > 0 ? $"{alinan:N0} ₺{tipEk}" : "—";
+            string kusuratEk = gunKusurat > 0 ? $" (-{ParaFormat.Sayi(gunKusurat)})" : "";
+            string alinanMetin = alinan > 0 || gunKusurat > 0 ? $"{ParaFormat.Sayi(alinan)} ₺{tipEk}{kusuratEk}" : "—";
 
             var alinanBorder = new Border
             {
@@ -425,16 +430,16 @@ public partial class GunlukTabloPage : ContentPage
             TabloGrid.Add(alinanBorder, c++, row);
 
             // 5. Toplam Borç (Seçilen güne kadarki gerçek bakiye)
-            decimal guncelBorc = musteri.DevredenBorc
+            decimal guncelBorc = ParaFormat.Yuvarla(musteri.DevredenBorc
                                  + (satisToplamByMusteri.TryGetValue(musteri.Id, out var sTop) ? sTop : 0)
-                                 - (tahsilatToplamByMusteri.TryGetValue(musteri.Id, out var tTop) ? tTop : 0);
+                                 - (tahsilatToplamByMusteri.TryGetValue(musteri.Id, out var tTop) ? tTop : 0));
             TabloGrid.Add(new Border
             {
                 BackgroundColor = Color.FromArgb("#191C22"),
                 StrokeThickness = 0,
                 Content = new Label
                 {
-                    Text = $"{guncelBorc:N0} ₺",
+                    Text = $"{ParaFormat.Sayi(guncelBorc)} ₺",
                     TextColor = guncelBorc > 0 ? Color.FromArgb("#F28B82") : Color.FromArgb("#81C784"),
                     FontSize = 13,
                     FontAttributes = FontAttributes.Bold,
@@ -444,7 +449,7 @@ public partial class GunlukTabloPage : ContentPage
             }, c, row);
         }
 
-        LblGunToplamAlinan.Text = $"{genelToplamAlinan:N0} ₺";
+        LblGunToplamAlinan.Text = $"{ParaFormat.Sayi(genelToplamAlinan)} ₺";
     }
 
     private void BaslikHucreEkle(string metin, int col)
@@ -475,7 +480,17 @@ public partial class GunlukTabloPage : ContentPage
     {
         if (ServisciMi && GecmisGunMu(SeciliTarihIso) && !(_isletmeAyar?.YetkiGecmisDegistir ?? true))
         {
-            await DisplayAlertAsync("Yetki Kapalı", "Geçmiş gün kayıtlarını değiştirme yetkiniz kapalı. Patron Ana Kasa → Servisçi Yetkileri ekranından açabilir.", "Tamam");
+            await DisplayAlertAsync("Yetki Kapalı", "Geçmiş gün kayıtlarını değiştirme yetkiniz kapalı. Patron Servisçi Kontrol ekranından açabilir.", "Tamam");
+            return;
+        }
+        if (ServisciMi && (tip == GirisTipi.Verilen || tip == GirisTipi.Iade) && !(_isletmeAyar?.YetkiSatisIade ?? true))
+        {
+            await DisplayAlertAsync("Yetki Kapalı", "Günlük satış / iade giriş yetkiniz kapalı.", "Tamam");
+            return;
+        }
+        if (ServisciMi && tip == GirisTipi.Tahsilat && !(_isletmeAyar?.YetkiTahsilat ?? true))
+        {
+            await DisplayAlertAsync("Yetki Kapalı", "Tahsilat (ödeme) giriş yetkiniz kapalı.", "Tamam");
             return;
         }
 
@@ -501,8 +516,30 @@ public partial class GunlukTabloPage : ContentPage
             var mTah = _gunlukTahsilatlar.Where(x => x.MusteriId == musteri.Id).ToList();
             decimal nakit = mTah.Where(x => x.OdemeTipi != "IBAN").Sum(x => x.Tutar);
             decimal iban = mTah.Where(x => x.OdemeTipi == "IBAN").Sum(x => x.Tutar);
-            EntryTahsilatNakit.Text = nakit > 0 ? nakit.ToString("0.##", CultureInfo.InvariantCulture) : "";
-            EntryTahsilatIban.Text = iban > 0 ? iban.ToString("0.##", CultureInfo.InvariantCulture) : "";
+            decimal mevcutCariDusum = mTah.Sum(x => x.CariDusum);
+
+            // Bugünkü tutar ve bugün ödeme öncesi toplam borç
+            decimal gunlukTutar = 0;
+            var ayarList = _musteriAyarlari.TryGetValue(musteri.Id, out var aL) ? aL : new List<MusteriUrunAyar>();
+            foreach (var s in _gunlukSatislar.Where(x => x.MusteriId == musteri.Id))
+            {
+                decimal bf = s.BirimFiyat > 0
+                    ? s.BirimFiyat
+                    : DatabaseService.GecerliFiyatBul(_fiyatGecmisi, musteri.Id, s.UrunId, SeciliTarihIso, ayarList.FirstOrDefault(a => a.UrunId == s.UrunId)?.OzelFiyat ?? 0);
+                gunlukTutar += (s.VerilenAdet - s.IadeAdet) * bf;
+            }
+            _aktifGunlukTutar = ParaFormat.Yuvarla(gunlukTutar);
+
+            decimal guncelBorc = musteri.DevredenBorc
+                + (_sonSatisToplamByMusteri.TryGetValue(musteri.Id, out var sT) ? sT : 0)
+                - (_sonTahsilatToplamByMusteri.TryGetValue(musteri.Id, out var tT) ? tT : 0);
+            _aktifToplamBorc = ParaFormat.Yuvarla(guncelBorc + mevcutCariDusum);
+
+            LblTahsilatHesapBilgi.Text = $"Bugünkü hesap: {ParaFormat.Tl(_aktifGunlukTutar)}  •  Ödeme öncesi toplam borç: {ParaFormat.Tl(_aktifToplamBorc)}";
+
+            EntryTahsilatNakit.Text = ParaFormat.GirisMetni(nakit);
+            EntryTahsilatIban.Text = ParaFormat.GirisMetni(iban);
+            KusuratButonuGuncelle();
             BtnGirisKaydet.Text = "Kaydet";
             GirisPopupOverlay.IsVisible = true;
             EntryTahsilatNakit.Focus();
@@ -648,21 +685,86 @@ public partial class GunlukTabloPage : ContentPage
             BirimFiyat = _aktifBirimFiyat
         });
 
-        if (ServisciMi && GecmisGunMu(tarih) && eskiVerilen != yeniVerilen)
+        if (eskiVerilen != yeniVerilen)
         {
-            await DatabaseService.Instance.BildirimEkleAsync(new DegisiklikBildirimi
-            {
-                YapanKisi = _isletmeAyar?.KullaniciAdi ?? "Servisçi",
-                IslemTarihi = DateTime.Now,
-                HedefTarih = tarih,
-                Kategori = "Satış",
-                Baslik = $"{_aktifMusteri.Ad} — {_aktifUrun.Ad}",
-                EskiDeger = $"Verilen: {eskiVerilen}",
-                YeniDeger = $"Verilen: {yeniVerilen}"
-            });
+            await DatabaseService.Instance.IslemLoglaAsync(
+                "Servis",
+                "Satış",
+                $"{_aktifMusteri.Ad} — {_aktifUrun.Ad}",
+                $"Verilen: {eskiVerilen} adet",
+                $"Verilen: {yeniVerilen} adet ({ParaFormat.Tl(_aktifBirimFiyat)})",
+                hedefTarihIso: tarih,
+                kritikMi: ServisciMi && GecmisGunMu(tarih));
         }
 
         SupabaseSyncService.Instance.ArkaPlandaEsitle();
+        await TabloyuYukleVeCizAsync();
+    }
+
+    private void OnTahsilatMetinDegisti(object? sender, TextChangedEventArgs e)
+        => KusuratButonuGuncelle();
+
+    private void KusuratButonuGuncelle()
+    {
+        if (BtnKusuratSilKaydet == null) return;
+        decimal nakit = Math.Max(0, ParaFormat.Oku(EntryTahsilatNakit?.Text));
+        decimal iban = Math.Max(0, ParaFormat.Oku(EntryTahsilatIban?.Text));
+        decimal girilen = ParaFormat.Yuvarla(nakit + iban);
+
+        decimal farkGun = ParaFormat.Yuvarla(_aktifGunlukTutar - girilen);
+        decimal farkToplam = ParaFormat.Yuvarla(_aktifToplamBorc - girilen);
+        decimal fark = (girilen > 0 && _aktifGunlukTutar > 0 && farkGun > 0 && farkGun <= 5m)
+            ? farkGun
+            : (girilen > 0 && _aktifToplamBorc > 0 && farkToplam > 0 && farkToplam <= 5m ? farkToplam : 0m);
+
+        bool yetkili = !ServisciMi || (_isletmeAyar?.YetkiKusuratSil ?? true);
+        _aktifKusuratFarki = yetkili ? fark : 0m;
+
+        bool aktif = _aktifKusuratFarki > 0;
+        BtnKusuratSilKaydet.IsEnabled = aktif;
+        BtnKusuratSilKaydet.Opacity = aktif ? 1.0 : 0.35;
+        BtnKusuratSilKaydet.BackgroundColor = Color.FromArgb(aktif ? "#D97706" : "#2A2F3A");
+        BtnKusuratSilKaydet.Text = aktif
+            ? $"{ParaFormat.Tl(_aktifKusuratFarki)} Küsüratı Sil & Kaydet"
+            : (!yetkili ? "Küsürat Silme Yetkisi Kapalı" : "Küsüratı Sil & Kaydet (fark ≤ 5 ₺)");
+    }
+
+    private async void OnKusuratSilKaydetClicked(object? sender, EventArgs e)
+    {
+        if (_aktifMusteri == null || _aktifKusuratFarki <= 0) return;
+        await TahsilatKaydetAsync(_aktifKusuratFarki);
+    }
+
+    private async Task TahsilatKaydetAsync(decimal kusuratSilinen)
+    {
+        if (_aktifMusteri == null) return;
+        string tarih = SeciliTarihIso;
+        decimal nakit = Math.Max(0, ParaFormat.Oku(EntryTahsilatNakit.Text));
+        decimal iban = Math.Max(0, ParaFormat.Oku(EntryTahsilatIban.Text));
+
+        var eskiTah = _gunlukTahsilatlar.Where(x => x.MusteriId == _aktifMusteri.Id).ToList();
+        decimal eskiNakit = eskiTah.Where(x => x.OdemeTipi != "IBAN").Sum(x => x.Tutar);
+        decimal eskiIban = eskiTah.Where(x => x.OdemeTipi == "IBAN").Sum(x => x.Tutar);
+        decimal eskiKusurat = eskiTah.Sum(x => x.KusuratSilinen);
+
+        await DatabaseService.Instance.GunlukTahsilatNakitIbanKaydetAsync(tarih, _aktifMusteri.Id, nakit, iban, kusuratSilinen);
+
+        if (eskiNakit != nakit || eskiIban != iban || eskiKusurat != kusuratSilinen)
+        {
+            string kusuratNot = kusuratSilinen > 0 ? $" + {ParaFormat.Tl(kusuratSilinen)} küsürat silindi" : "";
+            string eskiKusuratNot = eskiKusurat > 0 ? $" + {ParaFormat.Tl(eskiKusurat)} küsürat" : "";
+            await DatabaseService.Instance.IslemLoglaAsync(
+                "Servis",
+                kusuratSilinen > 0 ? "Küsürat" : "Tahsilat",
+                _aktifMusteri.Ad,
+                $"Nakit {ParaFormat.TlBitisik(eskiNakit)} / IBAN {ParaFormat.TlBitisik(eskiIban)}{eskiKusuratNot}",
+                $"Nakit {ParaFormat.TlBitisik(nakit)} / IBAN {ParaFormat.TlBitisik(iban)}{kusuratNot}",
+                hedefTarihIso: tarih,
+                kritikMi: kusuratSilinen > 0 || (ServisciMi && GecmisGunMu(tarih)));
+        }
+
+        SupabaseSyncService.Instance.ArkaPlandaEsitle();
+        GirisPopupOverlay.IsVisible = false;
         await TabloyuYukleVeCizAsync();
     }
 
@@ -677,38 +779,11 @@ public partial class GunlukTabloPage : ContentPage
 
         if (_aktifGirisTipi == GirisTipi.Tahsilat)
         {
-            decimal.TryParse(EntryTahsilatNakit.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal nakit);
-            decimal.TryParse(EntryTahsilatIban.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal iban);
-            nakit = Math.Max(0, nakit);
-            iban = Math.Max(0, iban);
-
-            var eskiTah = _gunlukTahsilatlar.Where(x => x.MusteriId == _aktifMusteri.Id).ToList();
-            decimal eskiNakit = eskiTah.Where(x => x.OdemeTipi != "IBAN").Sum(x => x.Tutar);
-            decimal eskiIban = eskiTah.Where(x => x.OdemeTipi == "IBAN").Sum(x => x.Tutar);
-
-            await DatabaseService.Instance.GunlukTahsilatNakitIbanKaydetAsync(tarih, _aktifMusteri.Id, nakit, iban);
-
-            if (ServisciMi && GecmisGunMu(tarih) && (eskiNakit != nakit || eskiIban != iban))
-            {
-                await DatabaseService.Instance.BildirimEkleAsync(new DegisiklikBildirimi
-                {
-                    YapanKisi = _isletmeAyar?.KullaniciAdi ?? "Servisçi",
-                    IslemTarihi = DateTime.Now,
-                    HedefTarih = tarih,
-                    Kategori = "Tahsilat",
-                    Baslik = _aktifMusteri.Ad,
-                    EskiDeger = $"Nakit {eskiNakit:N0}₺ / IBAN {eskiIban:N0}₺",
-                    YeniDeger = $"Nakit {nakit:N0}₺ / IBAN {iban:N0}₺"
-                });
-            }
-
-            SupabaseSyncService.Instance.ArkaPlandaEsitle();
-            GirisPopupOverlay.IsVisible = false;
-            await TabloyuYukleVeCizAsync();
+            await TahsilatKaydetAsync(0m);
             return;
         }
 
-        decimal.TryParse(EntryGirisDeger.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal deger);
+        ParaFormat.TryOku(EntryGirisDeger.Text, out decimal deger);
 
         if (_aktifGirisTipi == GirisTipi.Iade && _aktifUrun != null)
         {
@@ -727,18 +802,16 @@ public partial class GunlukTabloPage : ContentPage
                 BirimFiyat = _aktifBirimFiyat
             });
 
-            if (ServisciMi && GecmisGunMu(tarih) && eskiIade != yeniIade)
+            if (eskiIade != yeniIade)
             {
-                await DatabaseService.Instance.BildirimEkleAsync(new DegisiklikBildirimi
-                {
-                    YapanKisi = _isletmeAyar?.KullaniciAdi ?? "Servisçi",
-                    IslemTarihi = DateTime.Now,
-                    HedefTarih = tarih,
-                    Kategori = "İade",
-                    Baslik = $"{_aktifMusteri.Ad} — {_aktifUrun.Ad}",
-                    EskiDeger = $"İade: {eskiIade}",
-                    YeniDeger = $"İade: {yeniIade}"
-                });
+                await DatabaseService.Instance.IslemLoglaAsync(
+                    "Servis",
+                    "İade",
+                    $"{_aktifMusteri.Ad} — {_aktifUrun.Ad}",
+                    $"İade: {eskiIade} adet",
+                    $"İade: {yeniIade} adet",
+                    hedefTarihIso: tarih,
+                    kritikMi: ServisciMi && GecmisGunMu(tarih));
             }
 
             SupabaseSyncService.Instance.ArkaPlandaEsitle();
@@ -766,6 +839,14 @@ public partial class GunlukTabloPage : ContentPage
     // --- MÜŞTERİ HIZLI AYAR POPUP (Dükkan adına tıklayınca açılır) ---
     private void MusteriHizliAyarAc(Musteri musteri)
     {
+        bool musteriYetkili = !ServisciMi || (_isletmeAyar?.YetkiMusteriYonetim ?? true);
+        bool fiyatYetkili = !ServisciMi || (_isletmeAyar?.YetkiFiyatDegistir ?? true);
+        if (!musteriYetkili && !fiyatYetkili)
+        {
+            _ = DisplayAlertAsync("Yetki Kapalı", "Dükkan ürün ve fiyat ayarlarını değiştirme yetkiniz kapalı.", "Tamam");
+            return;
+        }
+
         _ayarMusteri = musteri;
         LblMusteriAyarBaslik.Text = $"{musteri.Ad} — Ürün Ayarları";
         MusteriAyarUrunContainer.Children.Clear();
@@ -850,23 +931,36 @@ public partial class GunlukTabloPage : ContentPage
         if (_ayarMusteri == null) return;
 
         bool fiyatDegistirebilir = !ServisciMi || (_isletmeAyar?.YetkiFiyatDegistir ?? true);
+        bool musteriYetkili = !ServisciMi || (_isletmeAyar?.YetkiMusteriYonetim ?? true);
+        if (!fiyatDegistirebilir && !musteriYetkili) return;
+
         var mevcutListe = _musteriAyarlari.TryGetValue(_ayarMusteri.Id, out var m) ? m : new List<MusteriUrunAyar>();
 
         var yeniAyarlar = new List<MusteriUrunAyar>();
         foreach (var urun in _urunler)
         {
             if (!_ayarKontrolleri.TryGetValue(urun.Id, out var k)) continue;
-            decimal.TryParse(k.FiyatEntry.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal fiyat);
-            decimal eskiFiyat = mevcutListe.FirstOrDefault(x => x.UrunId == urun.Id)?.OzelFiyat ?? 0;
+            var eski = mevcutListe.FirstOrDefault(x => x.UrunId == urun.Id);
+            ParaFormat.TryOku(k.FiyatEntry.Text, out decimal fiyat);
+            decimal eskiFiyat = eski?.OzelFiyat ?? 0;
             decimal kayitFiyat = fiyatDegistirebilir ? Math.Max(0, fiyat) : eskiFiyat;
+            bool aktifMi = musteriYetkili ? k.AktifSw.IsToggled : (eski?.AktifMi ?? false);
+            bool iadeMi = musteriYetkili ? (aktifMi && k.IadeCb.IsChecked) : (eski?.IadeAlinirMi ?? false);
 
             yeniAyarlar.Add(new MusteriUrunAyar
             {
                 UrunId = urun.Id,
-                AktifMi = k.AktifSw.IsToggled,
-                IadeAlinirMi = k.AktifSw.IsToggled && k.IadeCb.IsChecked,
-                OzelFiyat = k.AktifSw.IsToggled ? kayitFiyat : 0
+                AktifMi = aktifMi,
+                IadeAlinirMi = iadeMi,
+                OzelFiyat = aktifMi ? kayitFiyat : 0
             });
+
+            if (fiyatDegistirebilir && aktifMi && eskiFiyat != kayitFiyat)
+            {
+                await DatabaseService.Instance.IslemLoglaAsync(
+                    "Servis", "Fiyat", $"{_ayarMusteri.Ad} — {urun.Ad}",
+                    ParaFormat.Tl(eskiFiyat), ParaFormat.Tl(kayitFiyat), kritikMi: true);
+            }
         }
 
         var fiyatsizAktifler = yeniAyarlar

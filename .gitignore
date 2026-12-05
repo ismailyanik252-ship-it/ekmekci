@@ -8,7 +8,9 @@ obj/
 
 # Dağıtım paketleri (GitHub Releases'a yüklenir, git geçmişine girmez)
 Ekmekci.apk
+Ekmekci_Test.apk
 Ekmekci_Windows/
+Ekmekci_Test_Windows/
 Ekmekci_Windows.zip
 *.apk
 *.aab

@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using ekmekci.Helpers;
 using ekmekci.Models;
 using ekmekci.Services;
@@ -37,7 +37,8 @@ public partial class TedarikciYonetimPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (!await DatabaseService.Instance.PatronMuAsync())
+        var ayar = await DatabaseService.Instance.IsletmeAyarGetirAsync();
+        if (ayar == null || (!ayar.PatronMu && !(ayar.KasiyerMu && (ayar.YetkiTedarikciYonetim || ayar.YetkiTedarikciFiyat))))
         {
             await Shell.Current.GoToAsync("//MainPage");
             return;
@@ -72,14 +73,14 @@ public partial class TedarikciYonetimPage : ContentPage
         foreach (var t in _tumTedarikciler)
         {
             decimal gelenTutar = tumGelenler.Where(g => g.TedarikciId == t.Id).Sum(g => (g.GelenAdet - g.IadeAdet) * g.BirimFiyat);
-            decimal odenen = tumOdemeler.Where(o => o.TedarikciId == t.Id).Sum(o => o.Tutar);
+            decimal odenen = tumOdemeler.Where(o => o.TedarikciId == t.Id).Sum(o => o.CariDusum);
             decimal borc = t.DevredenBorc + gelenTutar - odenen;
             _tedarikciBorclari[t.Id] = borc;
             if (t.AktifMi || borc > 0)
                 genelToplamBorc += borc;
         }
 
-        LblToplamOdenecek.Text = $"{genelToplamBorc:N0} ₺";
+        LblToplamOdenecek.Text = $"{ParaFormat.Sayi(genelToplamBorc)} ₺";
         LblToplamOdenecek.TextColor = genelToplamBorc > 0 ? Color.FromArgb("#F28B82") : Color.FromArgb("#81C784");
 
         int pasifSayisi = _tumTedarikciler.Count(t => !t.AktifMi);
@@ -179,7 +180,7 @@ public partial class TedarikciYonetimPage : ContentPage
                 VerticalOptions = LayoutOptions.Center,
                 Content = new Label
                 {
-                    Text = $"Ödenecek: {borc:N0} ₺",
+                    Text = $"Ödenecek: {ParaFormat.Sayi(borc)} ₺",
                     TextColor = borc > 0 ? Color.FromArgb("#F28B82") : Color.FromArgb("#81C784"),
                     FontSize = 11,
                     FontAttributes = FontAttributes.Bold
@@ -382,7 +383,7 @@ public partial class TedarikciYonetimPage : ContentPage
         foreach (var urun in _kasaUrunler)
         {
             if (!_popupUrunKontrolleri.TryGetValue(urun.Id, out var k)) continue;
-            decimal.TryParse(k.FiyatEntry.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal fiyat);
+            ParaFormat.TryOku(k.FiyatEntry.Text, out decimal fiyat);
             liste.Add(new TedarikciUrunAyar
             {
                 KasaUrunId = urun.Id,
@@ -449,7 +450,7 @@ public partial class TedarikciYonetimPage : ContentPage
             var g = new Grid { ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Star }, new ColumnDefinition { Width = GridLength.Auto } }, ColumnSpacing = 8 };
             var adStack = new VerticalStackLayout { VerticalOptions = LayoutOptions.Center, Spacing = 1 };
             adStack.Children.Add(new Label { Text = ted.Ad, TextColor = Color.FromArgb("#F5F7FA"), FontSize = 13, FontAttributes = FontAttributes.Bold });
-            adStack.Children.Add(new Label { Text = $"Devreden: {ted.DevredenBorc:N0} ₺", TextColor = Color.FromArgb("#90CAF9"), FontSize = 11 });
+            adStack.Children.Add(new Label { Text = $"Devreden: {ParaFormat.Sayi(ted.DevredenBorc)} ₺", TextColor = Color.FromArgb("#90CAF9"), FontSize = 11 });
             var tap = new TapGestureRecognizer();
             tap.Tapped += (s, e) => DuzenlePopupAc(ted);
             adStack.GestureRecognizers.Add(tap);
@@ -479,7 +480,7 @@ public partial class TedarikciYonetimPage : ContentPage
         }
 
         string ad = EntryTedarikciAd.Text.Trim();
-        decimal.TryParse(EntryDevredenBorc.Text?.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal borc);
+        ParaFormat.TryOku(EntryDevredenBorc.Text, out decimal borc);
         var yeniAyarlar = MevcutPopupAyarlariniOku();
 
         int haricId = _duzenlenenTedarikci?.Id ?? 0;

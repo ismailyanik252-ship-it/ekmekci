@@ -138,6 +138,230 @@ public class SupabaseSyncService
         return (ayar, "Patron girişi doğrulandı.");
     }
 
+    private static PersonelHesap JsonToPersonel(JsonObject p)
+        => new()
+        {
+            SyncId = Str(p, "sync_id"),
+            IsletmeId = Str(p, "isletme_id"),
+            Rol = Str(p, "rol") is { Length: > 0 } r ? r : "Servisci",
+            Ad = Str(p, "ad"),
+            Kod = Str(p, "kod"),
+            OturumAktif = Bool(p, "oturum_aktif"),
+            AktifMi = Bool(p, "aktif_mi", true),
+            YetkiSatisIade = Bool(p, "yetki_satis_iade", true),
+            YetkiTahsilat = Bool(p, "yetki_tahsilat", true),
+            YetkiKusuratSil = Bool(p, "yetki_kusurat_sil", true),
+            YetkiGecmisDegistir = Bool(p, "yetki_gecmis_degistir", true),
+            YetkiKontrolRapor = Bool(p, "yetki_kontrol_rapor", true),
+            YetkiMusteriYonetim = Bool(p, "yetki_musteri_yonetim", true),
+            YetkiDevredenBorc = Bool(p, "yetki_devreden_borc", true),
+            YetkiFiyatDegistir = Bool(p, "yetki_fiyat_degistir", true),
+            YetkiZamYap = Bool(p, "yetki_zam_yap", true),
+            YetkiUrunYonetim = Bool(p, "yetki_urun_yonetim", true),
+            YetkiTezgahGelir = Bool(p, "yetki_tezgah_gelir", true),
+            YetkiGelenUrun = Bool(p, "yetki_gelen_urun", true),
+            YetkiTedarikciOdeme = Bool(p, "yetki_tedarikci_odeme", true),
+            YetkiTedarikciYonetim = Bool(p, "yetki_tedarikci_yonetim", true),
+            YetkiTedarikciFiyat = Bool(p, "yetki_tedarikci_fiyat", true),
+            YetkiKasaUrunYonetim = Bool(p, "yetki_kasa_urun_yonetim", true),
+            YetkiCalisan = Bool(p, "yetki_calisan", true),
+            YetkiGider = Bool(p, "yetki_gider", true),
+            YetkiVeresiye = Bool(p, "yetki_veresiye", true),
+            YetkiKasaKontrol = Bool(p, "yetki_kasa_kontrol", true),
+            SonGirisTarihi = p["son_giris_tarihi"] != null ? Utc(p, "son_giris_tarihi").ToLocalTime() : null,
+            GuncellenmeTarihi = Utc(p, "guncellenme_tarihi")
+        };
+
+    private static JsonObject PersonelToJson(PersonelHesap p)
+        => new()
+        {
+            ["sync_id"] = p.SyncId,
+            ["rol"] = p.Rol,
+            ["ad"] = p.Ad.Trim(),
+            ["aktif_mi"] = p.AktifMi,
+            ["yetki_satis_iade"] = p.YetkiSatisIade,
+            ["yetki_tahsilat"] = p.YetkiTahsilat,
+            ["yetki_kusurat_sil"] = p.YetkiKusuratSil,
+            ["yetki_gecmis_degistir"] = p.YetkiGecmisDegistir,
+            ["yetki_kontrol_rapor"] = p.YetkiKontrolRapor,
+            ["yetki_musteri_yonetim"] = p.YetkiMusteriYonetim,
+            ["yetki_devreden_borc"] = p.YetkiDevredenBorc,
+            ["yetki_fiyat_degistir"] = p.YetkiFiyatDegistir,
+            ["yetki_zam_yap"] = p.YetkiZamYap,
+            ["yetki_urun_yonetim"] = p.YetkiUrunYonetim,
+            ["yetki_tezgah_gelir"] = p.YetkiTezgahGelir,
+            ["yetki_gelen_urun"] = p.YetkiGelenUrun,
+            ["yetki_tedarikci_odeme"] = p.YetkiTedarikciOdeme,
+            ["yetki_tedarikci_yonetim"] = p.YetkiTedarikciYonetim,
+            ["yetki_tedarikci_fiyat"] = p.YetkiTedarikciFiyat,
+            ["yetki_kasa_urun_yonetim"] = p.YetkiKasaUrunYonetim,
+            ["yetki_calisan"] = p.YetkiCalisan,
+            ["yetki_gider"] = p.YetkiGider,
+            ["yetki_veresiye"] = p.YetkiVeresiye,
+            ["yetki_kasa_kontrol"] = p.YetkiKasaKontrol
+        };
+
+    private static void PersonelYetkileriniAyaraUygula(IsletmeAyar ayar, PersonelHesap p)
+    {
+        ayar.PersonelId = p.SyncId;
+        ayar.Rol = p.Rol;
+        if (!string.IsNullOrWhiteSpace(p.Ad)) ayar.KullaniciAdi = p.Ad;
+        if (!string.IsNullOrWhiteSpace(p.Kod)) ayar.ServisKodu = p.Kod;
+        ayar.YetkiSatisIade = p.YetkiSatisIade;
+        ayar.YetkiTahsilat = p.YetkiTahsilat;
+        ayar.YetkiKusuratSil = p.YetkiKusuratSil;
+        ayar.YetkiGecmisDegistir = p.YetkiGecmisDegistir;
+        ayar.YetkiKontrolRapor = p.YetkiKontrolRapor;
+        ayar.YetkiMusteriYonetim = p.YetkiMusteriYonetim;
+        ayar.YetkiDevredenBorc = p.YetkiDevredenBorc;
+        ayar.YetkiFiyatDegistir = p.YetkiFiyatDegistir;
+        ayar.YetkiZamYap = p.YetkiZamYap;
+        ayar.YetkiUrunYonetim = p.YetkiUrunYonetim;
+        ayar.YetkiTezgahGelir = p.YetkiTezgahGelir;
+        ayar.YetkiGelenUrun = p.YetkiGelenUrun;
+        ayar.YetkiTedarikciOdeme = p.YetkiTedarikciOdeme;
+        ayar.YetkiTedarikciYonetim = p.YetkiTedarikciYonetim;
+        ayar.YetkiTedarikciFiyat = p.YetkiTedarikciFiyat;
+        ayar.YetkiKasaUrunYonetim = p.YetkiKasaUrunYonetim;
+        ayar.YetkiCalisan = p.YetkiCalisan;
+        ayar.YetkiGider = p.YetkiGider;
+        ayar.YetkiVeresiye = p.YetkiVeresiye;
+        ayar.YetkiKasaKontrol = p.YetkiKasaKontrol;
+    }
+
+    public async Task<(IsletmeAyar? Ayar, string Mesaj)> PersonelGirisRpcAsync(string personelKodu)
+    {
+        var (res, err) = await RpcCagirAsync("rpc_personel_giris", new JsonObject
+        {
+            ["p_kod"] = personelKodu.Trim().ToUpperInvariant()
+        });
+
+        // Geriye dönük: V2 SQL henüz kurulmamışsa eski servisçi girişine düş
+        if (err != null && err.Contains("rpc_personel_giris", StringComparison.OrdinalIgnoreCase))
+            return await ServisciGirisRpcAsync(personelKodu);
+
+        if (err != null) return (null, err);
+        if (res == null || !Bool(res, "ok"))
+            return (null, Str(res ?? new JsonObject(), "hata") is { Length: > 0 } h ? h : "Personel kodu bulunamadı.");
+
+        var pObj = res["personel"]?.AsObject();
+        if (pObj == null)
+            return (null, "Sunucudan geçersiz personel yanıtı döndü.");
+
+        var p = JsonToPersonel(pObj);
+        var ayar = new IsletmeAyar
+        {
+            Id = 1,
+            IsletmeId = p.IsletmeId,
+            FirinAdi = Str(res, "firin_adi"),
+            OturumToken = Str(pObj, "oturum_token"),
+            SupabaseUrl = VarsayilanSupabaseUrl,
+            SupabaseAnonKey = VarsayilanSupabaseKey,
+            GuncellenmeTarihi = DateTime.UtcNow
+        };
+        PersonelYetkileriniAyaraUygula(ayar, p);
+        return (ayar, $"{p.Ad} ({(p.Rol == "Kasiyer" ? "Kasiyer" : "Servisçi")}) girişi doğrulandı.");
+    }
+
+    public async Task PersonelCikisRpcAsync(IsletmeAyar? ayar)
+    {
+        if (ayar == null || ayar.PatronMu || string.IsNullOrWhiteSpace(ayar.OturumToken)) return;
+        try
+        {
+            await RpcCagirAsync("rpc_personel_cikis", new JsonObject
+            {
+                ["p_isletme_id"] = ayar.IsletmeId
+            }, oturumToken: ayar.OturumToken, url: ayar.SupabaseUrl, key: ayar.SupabaseAnonKey);
+        }
+        catch { }
+    }
+
+    public async Task<(List<PersonelHesap> Liste, string? Hata)> PersonelListeleRpcAsync(IsletmeAyar ayar, string? rol = null)
+    {
+        var (res, err) = await RpcCagirAsync("rpc_personel_listele", new JsonObject
+        {
+            ["p_isletme_id"] = ayar.IsletmeId,
+            ["p_rol"] = rol ?? ""
+        }, oturumToken: ayar.OturumToken, url: ayar.SupabaseUrl, key: ayar.SupabaseAnonKey);
+
+        if (err != null) return ([], err);
+        if (res == null || !Bool(res, "ok"))
+            return ([], Str(res ?? new JsonObject(), "hata") is { Length: > 0 } h ? h : "Personel listesi alınamadı.");
+
+        var liste = new List<PersonelHesap>();
+        if (res["liste"] is JsonArray arr)
+        {
+            foreach (var n in arr)
+            {
+                if (n is JsonObject o)
+                    liste.Add(JsonToPersonel(o));
+            }
+        }
+        await DatabaseService.Instance.PersonelleriYerelKaydetAsync(liste, rol);
+        return (liste, null);
+    }
+
+    public async Task<(PersonelHesap? Personel, string Mesaj)> PersonelKaydetRpcAsync(IsletmeAyar ayar, PersonelHesap personel)
+    {
+        var (res, err) = await RpcCagirAsync("rpc_personel_kaydet", new JsonObject
+        {
+            ["p_isletme_id"] = ayar.IsletmeId,
+            ["p_veri"] = PersonelToJson(personel)
+        }, oturumToken: ayar.OturumToken, url: ayar.SupabaseUrl, key: ayar.SupabaseAnonKey);
+
+        if (err != null) return (null, err);
+        if (res == null || !Bool(res, "ok"))
+            return (null, Str(res ?? new JsonObject(), "hata") is { Length: > 0 } h ? h : "Personel kaydedilemedi.");
+
+        var pObj = res["personel"]?.AsObject();
+        return (pObj != null ? JsonToPersonel(pObj) : null, "Personel kaydedildi.");
+    }
+
+    public async Task<(PersonelHesap? Personel, string Mesaj)> PersonelKodYenileRpcAsync(IsletmeAyar ayar, string personelId)
+    {
+        var (res, err) = await RpcCagirAsync("rpc_personel_kod_yenile", new JsonObject
+        {
+            ["p_isletme_id"] = ayar.IsletmeId,
+            ["p_personel_id"] = personelId
+        }, oturumToken: ayar.OturumToken, url: ayar.SupabaseUrl, key: ayar.SupabaseAnonKey);
+
+        if (err != null) return (null, err);
+        if (res == null || !Bool(res, "ok"))
+            return (null, Str(res ?? new JsonObject(), "hata") is { Length: > 0 } h ? h : "Kod yenilenemedi.");
+
+        var pObj = res["personel"]?.AsObject();
+        return (pObj != null ? JsonToPersonel(pObj) : null, "Yeni kod üretildi ve eski oturum kapatıldı.");
+    }
+
+    public async Task<(bool Basarili, string Mesaj)> PersonelSilRpcAsync(IsletmeAyar ayar, string personelId)
+    {
+        var (res, err) = await RpcCagirAsync("rpc_personel_sil", new JsonObject
+        {
+            ["p_isletme_id"] = ayar.IsletmeId,
+            ["p_personel_id"] = personelId
+        }, oturumToken: ayar.OturumToken, url: ayar.SupabaseUrl, key: ayar.SupabaseAnonKey);
+
+        if (err != null) return (false, err);
+        if (res == null || !Bool(res, "ok"))
+            return (false, Str(res ?? new JsonObject(), "hata") is { Length: > 0 } h ? h : "Personel silinemedi.");
+
+        return (true, "Personel silindi.");
+    }
+
+    public async Task EskiLoglariBuluttaTemizleAsync(IsletmeAyar ayar, int gun = 90)
+    {
+        if (!ayar.PatronMu || string.IsNullOrWhiteSpace(ayar.OturumToken)) return;
+        try
+        {
+            await RpcCagirAsync("rpc_eski_loglari_temizle", new JsonObject
+            {
+                ["p_isletme_id"] = ayar.IsletmeId,
+                ["p_gun"] = gun
+            }, oturumToken: ayar.OturumToken, url: ayar.SupabaseUrl, key: ayar.SupabaseAnonKey);
+        }
+        catch { }
+    }
+
     public async Task<(IsletmeAyar? Ayar, string Mesaj)> ServisciGirisRpcAsync(string servisKodu)
     {
         var (res, err) = await RpcCagirAsync("rpc_servisci_giris", new JsonObject
@@ -244,6 +468,8 @@ public class SupabaseSyncService
         {
             string isl = ayar.IsletmeId;
             bool patronMu = ayar.Rol == "Patron";
+            bool kasiyerMu = ayar.Rol == "Kasiyer";
+            bool servisciMu = !patronMu && !kasiyerMu;
             var db = await DatabaseService.Instance.GetConnectionAsync();
 
             // 1. İşletme yetkileri ve kod geçerliliğini RPC ile eşitle
@@ -254,24 +480,42 @@ public class SupabaseSyncService
             }
             else
             {
-                var (res, err) = await RpcCagirAsync("rpc_servisci_durum_getir", new JsonObject
+                var (res, err) = await RpcCagirAsync("rpc_personel_durum_getir", new JsonObject
                 {
                     ["p_isletme_id"] = isl
                 }, oturumToken: token, url: url, key: key);
 
+                // Geriye dönük: V2 SQL henüz kurulmamışsa eski RPC'ye düş
+                if (err != null && err.Contains("rpc_personel_durum_getir", StringComparison.OrdinalIgnoreCase))
+                {
+                    (res, err) = await RpcCagirAsync("rpc_servisci_durum_getir", new JsonObject
+                    {
+                        ["p_isletme_id"] = isl
+                    }, oturumToken: token, url: url, key: key);
+                }
+
                 if (err != null) return (false, err);
                 if (res != null && Bool(res, "kod_iptal"))
-                    return (false, "KOD_IPTAL: Patron servis kodunu yeniledi. Yeni kodla tekrar giriş yapın.");
+                    return (false, "KOD_IPTAL: Patron kodunuzu yeniledi veya hesabınızı kapattı. Yeni kodla tekrar giriş yapın.");
 
                 if (res != null && Bool(res, "ok"))
                 {
-                    ayar.FirinAdi = Str(res, "firin_adi");
-                    ayar.YetkiGecmisDegistir = Bool(res, "yetki_gecmis_degistir", true);
-                    ayar.YetkiZamYap = Bool(res, "yetki_zam_yap", true);
-                    ayar.YetkiFiyatDegistir = Bool(res, "yetki_fiyat_degistir", true);
-                    ayar.YetkiMusteriYonetim = Bool(res, "yetki_musteri_yonetim", true);
-                    ayar.YetkiUrunYonetim = Bool(res, "yetki_urun_yonetim", true);
-                    ayar.YetkiKontrolRapor = Bool(res, "yetki_kontrol_rapor", true);
+                    string fAdi = Str(res, "firin_adi");
+                    if (!string.IsNullOrWhiteSpace(fAdi)) ayar.FirinAdi = fAdi;
+
+                    if (res["personel"] is JsonObject pObj)
+                    {
+                        PersonelYetkileriniAyaraUygula(ayar, JsonToPersonel(pObj));
+                    }
+                    else
+                    {
+                        ayar.YetkiGecmisDegistir = Bool(res, "yetki_gecmis_degistir", true);
+                        ayar.YetkiZamYap = Bool(res, "yetki_zam_yap", true);
+                        ayar.YetkiFiyatDegistir = Bool(res, "yetki_fiyat_degistir", true);
+                        ayar.YetkiMusteriYonetim = Bool(res, "yetki_musteri_yonetim", true);
+                        ayar.YetkiUrunYonetim = Bool(res, "yetki_urun_yonetim", true);
+                        ayar.YetkiKontrolRapor = Bool(res, "yetki_kontrol_rapor", true);
+                    }
                     await DatabaseService.Instance.IsletmeAyarKaydetAsync(ayar);
                 }
             }
@@ -293,19 +537,29 @@ public class SupabaseSyncService
                 await YereldenSyncIdIleSilAsync(db, Str(r, "tablo_adi"), Str(r, "sync_id"));
             }
 
-            // 3. SERVİS TABLOLARI (Hem Patron hem Servisçi)
-            await SyncUrunCesidiAsync(db, url, key, token, isl);
-            await SyncUrunAsync(db, url, key, token, isl);
-            await SyncMusteriGrubuAsync(db, url, key, token, isl);
-            await SyncMusteriAsync(db, url, key, token, isl);
-            await SyncMusteriUrunAyarAsync(db, url, key, token, isl);
-            await SyncMusteriFiyatGecmisiAsync(db, url, key, token, isl);
-            await SyncGunlukSatisAsync(db, url, key, token, isl);
-            await SyncTahsilatAsync(db, url, key, token, isl);
-            await SyncBildirimlerAsync(db, url, key, token, isl);
+            // 3. SERVİS TABLOLARI (Patron + Servisçi)
+            if (patronMu || servisciMu)
+            {
+                await SyncUrunCesidiAsync(db, url, key, token, isl);
+                await SyncUrunAsync(db, url, key, token, isl);
+                await SyncMusteriGrubuAsync(db, url, key, token, isl);
+                await SyncMusteriAsync(db, url, key, token, isl);
+                await SyncMusteriUrunAyarAsync(db, url, key, token, isl);
+                await SyncMusteriFiyatGecmisiAsync(db, url, key, token, isl);
+                await SyncGunlukSatisAsync(db, url, key, token, isl);
+                await SyncTahsilatAsync(db, url, key, token, isl);
+            }
+            else if (kasiyerMu)
+            {
+                // Kasiyer Günlük Kasa'da servis tahsilat toplamını görebilsin (salt okunur çekme)
+                await PullTahsilatSaltOkunurAsync(db, url, key, token, isl);
+            }
 
-            // 4. ANA KASA TABLOLARI (SADECE PATRON)
-            if (patronMu)
+            // 3B. İŞLEM GÜNLÜĞÜ & BİLDİRİMLER (Artımlı eşitleme + 90 gün koruma)
+            await SyncBildirimlerAsync(db, url, key, token, isl, ayar, patronMu);
+
+            // 4. ANA KASA TABLOLARI (Patron + Kasiyer; Servisçi ASLA erişemez)
+            if (patronMu || kasiyerMu)
             {
                 await SyncGunlukKasaGelirAsync(db, url, key, token, isl);
                 await SyncKasaUrunCesidiAsync(db, url, key, token, isl);
@@ -321,6 +575,12 @@ public class SupabaseSyncService
                 await SyncGiderKaydiAsync(db, url, key, token, isl);
                 await SyncVeresiyeKisiAsync(db, url, key, token, isl);
                 await SyncVeresiyeHareketAsync(db, url, key, token, isl);
+            }
+
+            if (patronMu)
+            {
+                await DatabaseService.Instance.EskiLoglariTemizleAsync(90);
+                await EskiLoglariBuluttaTemizleAsync(ayar, 90);
             }
 
             ayar.SonEsitlemeTarihi = DateTime.Now;
@@ -772,10 +1032,10 @@ public class SupabaseSyncService
             string tip = Str(r, "odeme_tipi");
             var loc = localBySync.TryGetValue(sid, out var l1) ? l1 : locals.FirstOrDefault(x => x.Tarih == tarih && x.MusteriId == mId && x.OdemeTipi == tip);
             if (loc == null)
-                await db.InsertAsync(new Tahsilat { SyncId = sid, Tarih = tarih, MusteriId = mId, Tutar = Dec(r, "tutar"), OdemeTipi = tip, Not = Str(r, "not_metni"), GuncellenmeTarihi = rDt });
+                await db.InsertAsync(new Tahsilat { SyncId = sid, Tarih = tarih, MusteriId = mId, Tutar = Dec(r, "tutar"), KusuratSilinen = Dec(r, "kusurat_silinen"), OdemeTipi = tip, Not = Str(r, "not_metni"), GuncellenmeTarihi = rDt });
             else if (rDt > ToUtc(loc.GuncellenmeTarihi).AddSeconds(1))
             {
-                loc.SyncId = sid; loc.Tutar = Dec(r, "tutar"); loc.Not = Str(r, "not_metni"); loc.GuncellenmeTarihi = rDt;
+                loc.SyncId = sid; loc.Tutar = Dec(r, "tutar"); loc.KusuratSilinen = Dec(r, "kusurat_silinen"); loc.Not = Str(r, "not_metni"); loc.GuncellenmeTarihi = rDt;
                 await db.UpdateAsync(loc);
             }
         }
@@ -788,58 +1048,159 @@ public class SupabaseSyncService
                 push.Add(new JsonObject
                 {
                     ["sync_id"] = l.SyncId, ["isletme_id"] = isl, ["tarih"] = l.Tarih, ["musteri_sync_id"] = mSid,
-                    ["tutar"] = l.Tutar, ["odeme_tipi"] = l.OdemeTipi, ["not_metni"] = l.Not,
+                    ["tutar"] = l.Tutar, ["kusurat_silinen"] = l.KusuratSilinen, ["odeme_tipi"] = l.OdemeTipi, ["not_metni"] = l.Not,
                     ["guncellenme_tarihi"] = ToUtc(l.GuncellenmeTarihi).ToString("O")
                 });
         }
         await UpsertBatchAsync(url, key, token, "tahsilat", push);
     }
 
-    private async Task SyncBildirimlerAsync(SQLite.SQLiteAsyncConnection db, string url, string key, string token, string isl)
+    private async Task PullTahsilatSaltOkunurAsync(SQLite.SQLiteAsyncConnection db, string url, string key, string token, string isl)
     {
-        var locals = await db.Table<DegisiklikBildirimi>().ToListAsync();
-        foreach (var l in locals) { if (string.IsNullOrWhiteSpace(l.SyncId)) { l.SyncId = Guid.NewGuid().ToString("N"); await db.UpdateAsync(l); } }
-
-        var remotes = await GetArrayAsync(url, key, token, $"degisiklik_bildirimi?isletme_id=eq.{Uri.EscapeDataString(isl)}");
+        var locals = await db.Table<Tahsilat>().ToListAsync();
         var localBySync = locals.ToDictionary(x => x.SyncId);
-        var remoteBySync = new Dictionary<string, DateTime>();
-
+        var remotes = await GetArrayAsync(url, key, token, $"tahsilat?isletme_id=eq.{Uri.EscapeDataString(isl)}");
         foreach (var n in remotes)
         {
             var r = n!.AsObject();
             string sid = Str(r, "sync_id");
             var rDt = Utc(r, "guncellenme_tarihi");
-            remoteBySync[sid] = rDt;
-
             if (!localBySync.TryGetValue(sid, out var loc))
-                await db.InsertAsync(new DegisiklikBildirimi
+            {
+                await db.InsertAsync(new Tahsilat
                 {
-                    SyncId = sid, YapanKisi = Str(r, "yapan_kisi"), IslemTarihi = Utc(r, "islem_tarihi").ToLocalTime(),
-                    HedefTarih = Str(r, "hedef_tarih"), Kategori = Str(r, "kategori"), Baslik = Str(r, "baslik"),
-                    EskiDeger = Str(r, "eski_deger"), YeniDeger = Str(r, "yeni_deger"), OkunduMu = Bool(r, "okundu_mu"),
+                    SyncId = sid,
+                    Tarih = Str(r, "tarih"),
+                    MusteriId = 0,
+                    Tutar = Dec(r, "tutar"),
+                    KusuratSilinen = Dec(r, "kusurat_silinen"),
+                    OdemeTipi = Str(r, "odeme_tipi"),
+                    Not = Str(r, "not_metni"),
                     GuncellenmeTarihi = rDt
                 });
+            }
             else if (rDt > ToUtc(loc.GuncellenmeTarihi).AddSeconds(1))
             {
-                loc.OkunduMu = Bool(r, "okundu_mu"); loc.GuncellenmeTarihi = rDt;
+                loc.Tutar = Dec(r, "tutar");
+                loc.KusuratSilinen = Dec(r, "kusurat_silinen");
+                loc.OdemeTipi = Str(r, "odeme_tipi");
+                loc.GuncellenmeTarihi = rDt;
                 await db.UpdateAsync(loc);
             }
         }
+    }
+
+    private async Task SyncBildirimlerAsync(SQLite.SQLiteAsyncConnection db, string url, string key, string token, string isl, IsletmeAyar ayar, bool patronMu)
+    {
+        var locals = await db.Table<DegisiklikBildirimi>().ToListAsync();
+        foreach (var l in locals) { if (string.IsNullOrWhiteSpace(l.SyncId)) { l.SyncId = Guid.NewGuid().ToString("N"); await db.UpdateAsync(l); } }
+
+        var localBySync = locals.ToDictionary(x => x.SyncId);
+        var remoteBySync = new Dictionary<string, DateTime>();
+
+        // Artımlı (incremental) çekme: sadece son 90 gün ve son eşitlemeden sonraki logları çek (Patron için)
+        if (patronMu)
+        {
+            DateTime sinirUtc = DateTime.UtcNow.AddDays(-90);
+            DateTime cekmeBaslangic = ayar.SonLogEsitlemeUtc.HasValue && ayar.SonLogEsitlemeUtc.Value > sinirUtc
+                ? ayar.SonLogEsitlemeUtc.Value.AddMinutes(-2)
+                : sinirUtc;
+
+            string query = $"degisiklik_bildirimi?isletme_id=eq.{Uri.EscapeDataString(isl)}&guncellenme_tarihi=gte.{Uri.EscapeDataString(cekmeBaslangic.ToString("O"))}";
+            var remotes = await GetArrayAsync(url, key, token, query);
+            DateTime enYeniUtc = ayar.SonLogEsitlemeUtc ?? sinirUtc;
+
+            foreach (var n in remotes)
+            {
+                var r = n!.AsObject();
+                string sid = Str(r, "sync_id");
+                var rDt = Utc(r, "guncellenme_tarihi");
+                if (rDt > enYeniUtc) enYeniUtc = rDt;
+                remoteBySync[sid] = rDt;
+
+                if (!localBySync.TryGetValue(sid, out var loc))
+                    await db.InsertAsync(new DegisiklikBildirimi
+                    {
+                        SyncId = sid,
+                        YapanKisi = Str(r, "yapan_kisi"),
+                        Rol = Str(r, "rol"),
+                        Modul = Str(r, "modul") is { Length: > 0 } m ? m : "Servis",
+                        KritikMi = Bool(r, "kritik_mi", true),
+                        IslemTarihi = Utc(r, "islem_tarihi").ToLocalTime(),
+                        HedefTarih = Str(r, "hedef_tarih"),
+                        Kategori = Str(r, "kategori"),
+                        Baslik = Str(r, "baslik"),
+                        EskiDeger = Str(r, "eski_deger"),
+                        YeniDeger = Str(r, "yeni_deger"),
+                        OkunduMu = Bool(r, "okundu_mu"),
+                        GuncellenmeTarihi = rDt
+                    });
+                else if (rDt > ToUtc(loc.GuncellenmeTarihi).AddSeconds(1))
+                {
+                    loc.OkunduMu = Bool(r, "okundu_mu");
+                    loc.GuncellenmeTarihi = rDt;
+                    await db.UpdateAsync(loc);
+                }
+            }
+            ayar.SonLogEsitlemeUtc = enYeniUtc;
+        }
+
+        // Yerelde oluşan yeni logları buluta yükle (son 90 gün ve son eşitlemeden sonrakiler)
+        DateTime pushEsik = ayar.SonEsitlemeTarihi.HasValue
+            ? ToUtc(ayar.SonEsitlemeTarihi.Value).AddMinutes(-5)
+            : DateTime.UtcNow.AddDays(-90);
 
         var push = new JsonArray();
         foreach (var l in locals)
         {
-            if (!remoteBySync.TryGetValue(l.SyncId, out var rDt) || ToUtc(l.GuncellenmeTarihi) > rDt.AddSeconds(1))
+            var lUtc = ToUtc(l.GuncellenmeTarihi);
+            bool gonder = remoteBySync.TryGetValue(l.SyncId, out var rDt)
+                ? lUtc > rDt.AddSeconds(1)
+                : lUtc >= pushEsik;
+            if (gonder)
                 push.Add(new JsonObject
                 {
-                    ["sync_id"] = l.SyncId, ["isletme_id"] = isl, ["yapan_kisi"] = l.YapanKisi,
-                    ["islem_tarihi"] = DateTime.SpecifyKind(l.IslemTarihi, DateTimeKind.Local).ToUniversalTime().ToString("O"), ["hedef_tarih"] = l.HedefTarih,
-                    ["kategori"] = l.Kategori, ["baslik"] = l.Baslik, ["eski_deger"] = l.EskiDeger,
-                    ["yeni_deger"] = l.YeniDeger, ["okundu_mu"] = l.OkunduMu,
-                    ["guncellenme_tarihi"] = ToUtc(l.GuncellenmeTarihi).ToString("O")
+                    ["sync_id"] = l.SyncId,
+                    ["isletme_id"] = isl,
+                    ["yapan_kisi"] = l.YapanKisi,
+                    ["rol"] = l.Rol,
+                    ["modul"] = string.IsNullOrWhiteSpace(l.Modul) ? "Servis" : l.Modul,
+                    ["kritik_mi"] = l.KritikMi,
+                    ["islem_tarihi"] = DateTime.SpecifyKind(l.IslemTarihi, DateTimeKind.Local).ToUniversalTime().ToString("O"),
+                    ["hedef_tarih"] = l.HedefTarih,
+                    ["kategori"] = l.Kategori,
+                    ["baslik"] = l.Baslik,
+                    ["eski_deger"] = l.EskiDeger,
+                    ["yeni_deger"] = l.YeniDeger,
+                    ["okundu_mu"] = l.OkunduMu,
+                    ["guncellenme_tarihi"] = lUtc.ToString("O")
                 });
         }
-        await UpsertBatchAsync(url, key, token, "degisiklik_bildirimi", push);
+        if (patronMu)
+            await UpsertBatchAsync(url, key, token, "degisiklik_bildirimi", push);
+        else
+            await InsertIgnoreBatchAsync(url, key, token, "degisiklik_bildirimi", push);
+    }
+
+    private async Task InsertIgnoreBatchAsync(string url, string key, string token, string tablo, JsonArray rows)
+    {
+        if (rows.Count == 0) return;
+        const int batchSize = 150;
+        for (int i = 0; i < rows.Count; i += batchSize)
+        {
+            var chunk = new JsonArray();
+            for (int j = i; j < Math.Min(i + batchSize, rows.Count); j++)
+                chunk.Add(rows[j]!.DeepClone());
+
+            using var req = IstekOlustur(HttpMethod.Post, url, key, tablo, chunk.ToJsonString(), upsert: false, oturumToken: token);
+            req.Headers.Add("Prefer", "resolution=ignore-duplicates,return=minimal");
+            using var res = await _http.SendAsync(req);
+            if (!res.IsSuccessStatusCode)
+            {
+                string body = await res.Content.ReadAsStringAsync();
+                throw new Exception($"{tablo} ekleme hatası ({(int)res.StatusCode}): {body}");
+            }
+        }
     }
 
     // =========================================================================
@@ -1121,10 +1482,10 @@ public class SupabaseSyncService
             string tip = Str(r, "odeme_tipi");
             var loc = localBySync.TryGetValue(sid, out var l1) ? l1 : locals.FirstOrDefault(x => x.Tarih == tarih && x.TedarikciId == tId && x.OdemeTipi == tip);
             if (loc == null)
-                await db.InsertAsync(new TedarikciOdeme { SyncId = sid, Tarih = tarih, TedarikciId = tId, Tutar = Dec(r, "tutar"), OdemeTipi = tip, Not = Str(r, "not_metni"), GuncellenmeTarihi = rDt });
+                await db.InsertAsync(new TedarikciOdeme { SyncId = sid, Tarih = tarih, TedarikciId = tId, Tutar = Dec(r, "tutar"), KusuratSilinen = Dec(r, "kusurat_silinen"), OdemeTipi = tip, Not = Str(r, "not_metni"), GuncellenmeTarihi = rDt });
             else if (rDt > ToUtc(loc.GuncellenmeTarihi).AddSeconds(1))
             {
-                loc.SyncId = sid; loc.Tutar = Dec(r, "tutar"); loc.Not = Str(r, "not_metni"); loc.GuncellenmeTarihi = rDt;
+                loc.SyncId = sid; loc.Tutar = Dec(r, "tutar"); loc.KusuratSilinen = Dec(r, "kusurat_silinen"); loc.Not = Str(r, "not_metni"); loc.GuncellenmeTarihi = rDt;
                 await db.UpdateAsync(loc);
             }
         }
@@ -1133,7 +1494,7 @@ public class SupabaseSyncService
         {
             if (!tIdToS.TryGetValue(l.TedarikciId, out var tS)) continue;
             if (!remoteBySync.TryGetValue(l.SyncId, out var rDt) || ToUtc(l.GuncellenmeTarihi) > rDt.AddSeconds(1))
-                push.Add(new JsonObject { ["sync_id"] = l.SyncId, ["isletme_id"] = isl, ["tarih"] = l.Tarih, ["tedarikci_sync_id"] = tS, ["tutar"] = l.Tutar, ["odeme_tipi"] = l.OdemeTipi, ["not_metni"] = l.Not, ["guncellenme_tarihi"] = ToUtc(l.GuncellenmeTarihi).ToString("O") });
+                push.Add(new JsonObject { ["sync_id"] = l.SyncId, ["isletme_id"] = isl, ["tarih"] = l.Tarih, ["tedarikci_sync_id"] = tS, ["tutar"] = l.Tutar, ["kusurat_silinen"] = l.KusuratSilinen, ["odeme_tipi"] = l.OdemeTipi, ["not_metni"] = l.Not, ["guncellenme_tarihi"] = ToUtc(l.GuncellenmeTarihi).ToString("O") });
         }
         await UpsertBatchAsync(url, key, token, "tedarikci_odeme", push);
     }

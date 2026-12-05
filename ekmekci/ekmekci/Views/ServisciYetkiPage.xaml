@@ -2,270 +2,168 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="ekmekci.Views.ServisciYetkiPage"
-             Title="Servisçi Yetkileri ve Kodu"
+             Title="Personel Kontrolü"
              BackgroundColor="#0F1115">
 
-    <ScrollView Padding="18">
-        <VerticalStackLayout Spacing="14" MaximumWidthRequest="560" HorizontalOptions="Fill">
+    <Grid>
+        <ScrollView Padding="18">
+            <VerticalStackLayout Spacing="14" MaximumWidthRequest="580" HorizontalOptions="Fill">
 
-            <!-- 1. FIRIN VE BENZERSİZ SERVİS KODU -->
-            <Border BackgroundColor="#191C22"
-                    Stroke="#2A2F3A"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 18"
-                    Padding="18">
-                <VerticalStackLayout Spacing="12">
-                    <Label x:Name="LblFirinAdi"
-                           Text="Fırın"
-                           TextColor="#90CAF9"
-                           FontSize="16"
-                           FontAttributes="Bold" />
-
-                    <Label Text="Servisçiler uygulamayı indirip bu karmaşık kodu girdiklerinde otomatik olarak fırınınızın Servis bölümüne bağlanırlar."
-                           TextColor="#9AA3B2"
-                           FontSize="12" />
-
-                    <Border BackgroundColor="#222731"
-                            Stroke="#C87008"
-                            StrokeThickness="1"
-                            StrokeShape="RoundRectangle 14"
-                            Padding="12,12">
-                        <VerticalStackLayout Spacing="2">
-                            <Label Text="BENZERSİZ SERVİS KODU"
-                                   TextColor="#9AA3B2"
-                                   FontSize="10.5"
-                                   HorizontalTextAlignment="Center" />
-                            <Label x:Name="LblServisKodu"
-                                   Text="---"
-                                   TextColor="#FFCC80"
-                                   FontSize="22"
-                                   FontAttributes="Bold"
-                                   CharacterSpacing="1.1"
-                                   HorizontalTextAlignment="Center" />
-                        </VerticalStackLayout>
-                    </Border>
-
-                    <Grid ColumnDefinitions="*, *" ColumnSpacing="10">
-                        <Button Grid.Column="0"
-                                Text="Kodu Kopyala"
-                                BackgroundColor="#1976D2"
-                                TextColor="#FFFFFF"
-                                FontSize="13.5"
-                                FontAttributes="Bold"
-                                HeightRequest="46"
-                                Padding="8,0"
-                                CornerRadius="12"
-                                HorizontalOptions="Fill"
-                                Clicked="OnKoduKopyalaClicked" />
-                        <Button Grid.Column="1"
-                                Text="Kodu Yenile"
-                                BackgroundColor="#3D1C22"
-                                TextColor="#F28B82"
-                                FontSize="13.5"
-                                FontAttributes="Bold"
-                                HeightRequest="46"
-                                Padding="8,0"
-                                CornerRadius="12"
-                                HorizontalOptions="Fill"
-                                Clicked="OnKoduYenileClicked" />
-                    </Grid>
-                </VerticalStackLayout>
-            </Border>
-
-            <!-- 2. SERVİSÇİ SAYFA VE İŞLEM YETKİLERİ -->
-            <Border BackgroundColor="#191C22"
-                    Stroke="#2A2F3A"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 18"
-                    Padding="18">
-                <VerticalStackLayout Spacing="10">
-                    <Label Text="Servisçi Yetkileri"
-                           TextColor="#81C784"
-                           FontSize="16"
-                           FontAttributes="Bold" />
-
-                    <Label Text="Başlangıçta tüm Servis sayfaları ve işlemleri servisçiye açıktır. İstediğiniz sayfa veya işlemi aşağıdan anında kapatıp açabilirsiniz."
-                           TextColor="#9AA3B2"
-                           FontSize="12" />
-
-                    <Label Text="SAYFA ERİŞİM İZİNLERİ"
-                           TextColor="#90CAF9"
-                           FontSize="11"
-                           FontAttributes="Bold"
-                           CharacterSpacing="1"
-                           Margin="2,4,0,-2" />
-
-                    <!-- Müşteri Yönetimi -->
-                    <Border BackgroundColor="#222731" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="14,10">
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
-                                <Label Text="Müşteri Yönetimi"
-                                       TextColor="#F5F7FA"
-                                       FontSize="14"
-                                       FontAttributes="Bold" />
-                                <Label Text="Dükkan ve grup ekleme, düzenleme, sıralama ve aktif/pasif yapma."
-                                       TextColor="#8A94A6"
-                                       FontSize="11.5" />
-                            </VerticalStackLayout>
-                            <Switch x:Name="SwYetkiMusteri"
-                                    Grid.Column="1"
-                                    OnColor="#2E7D32"
-                                    ThumbColor="White"
-                                    VerticalOptions="Center"
-                                    Toggled="OnYetkiDegisti" />
-                        </Grid>
-                    </Border>
-
-                    <!-- Ürün Yönetimi -->
-                    <Border BackgroundColor="#222731" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="14,10">
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
-                                <Label Text="Ürün Yönetimi"
-                                       TextColor="#F5F7FA"
-                                       FontSize="14"
-                                       FontAttributes="Bold" />
-                                <Label Text="Ürün ve ürün çeşidi ekleme, düzenleme ve aktif/pasif yapma."
-                                       TextColor="#8A94A6"
-                                       FontSize="11.5" />
-                            </VerticalStackLayout>
-                            <Switch x:Name="SwYetkiUrun"
-                                    Grid.Column="1"
-                                    OnColor="#2E7D32"
-                                    ThumbColor="White"
-                                    VerticalOptions="Center"
-                                    Toggled="OnYetkiDegisti" />
-                        </Grid>
-                    </Border>
-
-                    <!-- Servis Kontrol & Raporlar -->
-                    <Border BackgroundColor="#222731" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="14,10">
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
-                                <Label Text="Servis Kontrol &amp; Raporlar"
-                                       TextColor="#F5F7FA"
-                                       FontSize="14"
-                                       FontAttributes="Bold" />
-                                <Label Text="Günlük, aylık müşteri/ürün raporları ve ekstre paylaşımı."
-                                       TextColor="#8A94A6"
-                                       FontSize="11.5" />
-                            </VerticalStackLayout>
-                            <Switch x:Name="SwYetkiKontrol"
-                                    Grid.Column="1"
-                                    OnColor="#2E7D32"
-                                    ThumbColor="White"
-                                    VerticalOptions="Center"
-                                    Toggled="OnYetkiDegisti" />
-                        </Grid>
-                    </Border>
-
-                    <Label Text="İŞLEM İZİNLERİ"
-                           TextColor="#FFCC80"
-                           FontSize="11"
-                           FontAttributes="Bold"
-                           CharacterSpacing="1"
-                           Margin="2,6,0,-2" />
-
-                    <!-- Geçmiş Kayıt Değiştirme -->
-                    <Border BackgroundColor="#222731" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="14,10">
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
-                                <Label Text="Geçmiş Kayıt Değiştirme"
-                                       TextColor="#F5F7FA"
-                                       FontSize="14"
-                                       FontAttributes="Bold" />
-                                <Label Text="Önceki günlerin satış/tahsilatını düzenleyebilir; her değişiklik size bildirim olarak düşer."
-                                       TextColor="#8A94A6"
-                                       FontSize="11.5" />
-                            </VerticalStackLayout>
-                            <Switch x:Name="SwYetkiGecmis"
-                                    Grid.Column="1"
-                                    OnColor="#2E7D32"
-                                    ThumbColor="White"
-                                    VerticalOptions="Center"
-                                    Toggled="OnYetkiDegisti" />
-                        </Grid>
-                    </Border>
-
-                    <!-- Fiyat Değiştirme -->
-                    <Border BackgroundColor="#222731" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="14,10">
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
-                                <Label Text="Fiyat Değiştirme"
-                                       TextColor="#F5F7FA"
-                                       FontSize="14"
-                                       FontAttributes="Bold" />
-                                <Label Text="Dükkanların özel birim fiyatlarını değiştirebilir."
-                                       TextColor="#8A94A6"
-                                       FontSize="11.5" />
-                            </VerticalStackLayout>
-                            <Switch x:Name="SwYetkiFiyat"
-                                    Grid.Column="1"
-                                    OnColor="#2E7D32"
-                                    ThumbColor="White"
-                                    VerticalOptions="Center"
-                                    Toggled="OnYetkiDegisti" />
-                        </Grid>
-                    </Border>
-
-                    <!-- Zam Yapma -->
-                    <Border BackgroundColor="#222731" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="14,10">
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
-                                <Label Text="Tarihli Zam Yapma"
-                                       TextColor="#F5F7FA"
-                                       FontSize="14"
-                                       FontAttributes="Bold" />
-                                <Label Text="Müşteri Yönetimi'ndeki Tarihli Zam ekranını kullanabilir."
-                                       TextColor="#8A94A6"
-                                       FontSize="11.5" />
-                            </VerticalStackLayout>
-                            <Switch x:Name="SwYetkiZam"
-                                    Grid.Column="1"
-                                    OnColor="#2E7D32"
-                                    ThumbColor="White"
-                                    VerticalOptions="Center"
-                                    Toggled="OnYetkiDegisti" />
-                        </Grid>
-                    </Border>
-
-                    <Label x:Name="LblYetkiDurum"
-                           Text=""
-                           TextColor="#A5D6A7"
-                           FontSize="12"
-                           IsVisible="False" />
-                </VerticalStackLayout>
-            </Border>
-
-            <!-- 3. GEÇMİŞ GÜN DEĞİŞİKLİK BİLDİRİMLERİ -->
-            <Border BackgroundColor="#191C22"
-                    Stroke="#2A2F3A"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 18"
-                    Padding="18">
-                <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                    <VerticalStackLayout Grid.Column="0" Spacing="3" VerticalOptions="Center">
-                        <Label Text="Değişiklik Bildirimleri"
-                               TextColor="#FFCC80"
-                               FontSize="15.5"
+                <!-- 1. BAŞLIK VE YENİ PERSONEL EKLEME -->
+                <Border BackgroundColor="#191C22"
+                        Stroke="#2A2F3A"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 18"
+                        Padding="18">
+                    <VerticalStackLayout Spacing="10">
+                        <Label x:Name="LblBaslik"
+                               Text="Servisçi Kontrol ve Kodları"
+                               TextColor="#90CAF9"
+                               FontSize="17"
                                FontAttributes="Bold" />
-                        <Label x:Name="LblBildirimOzet"
-                               Text="0 okunmamış bildirim"
+                        <Label x:Name="LblAciklama"
+                               Text="Her servisçi için ayrı isim ve benzersiz kod oluşturun. Bir kodla aynı anda sadece 1 kişi aktif giriş yapabilir. Telefon değişirse kodu yenileyin."
                                TextColor="#9AA3B2"
                                FontSize="12" />
+
+                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10">
+                            <Border Grid.Column="0"
+                                    BackgroundColor="#222731"
+                                    Stroke="#2E3542"
+                                    StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 12"
+                                    Padding="10,2">
+                                <Entry x:Name="EntryYeniPersonelAd"
+                                       Placeholder="Personel adı (örn: Ahmet)"
+                                       PlaceholderColor="#6B7485"
+                                       TextColor="#F5F7FA"
+                                       BackgroundColor="Transparent" />
+                            </Border>
+                            <Button x:Name="BtnPersonelEkle"
+                                    Grid.Column="1"
+                                    Text="+ Kod Üret"
+                                    BackgroundColor="#2E7D32"
+                                    TextColor="#FFFFFF"
+                                    FontSize="13.5"
+                                    FontAttributes="Bold"
+                                    HeightRequest="46"
+                                    Padding="16,0"
+                                    CornerRadius="12"
+                                    Clicked="OnYeniPersonelEkleClicked" />
+                        </Grid>
+
+                        <Label x:Name="LblDurum"
+                               Text=""
+                               TextColor="#A5D6A7"
+                               FontSize="12"
+                               IsVisible="False" />
                     </VerticalStackLayout>
+                </Border>
+
+                <!-- 2. KAYITLI PERSONEL LİSTESİ -->
+                <Grid ColumnDefinitions="*, Auto" Margin="4,2,4,-4">
+                    <Label x:Name="LblListeBaslik"
+                           Grid.Column="0"
+                           Text="KAYITLI SERVİSÇİLER"
+                           TextColor="#7C8798"
+                           FontSize="11.5"
+                           FontAttributes="Bold"
+                           CharacterSpacing="1.1"
+                           VerticalOptions="Center" />
                     <Button Grid.Column="1"
-                            Text="Görüntüle"
-                            BackgroundColor="#C87008"
-                            TextColor="#FFFFFF"
-                            FontSize="13"
+                            Text="Yenile"
+                            BackgroundColor="#222731"
+                            TextColor="#90CAF9"
+                            FontSize="11.5"
                             FontAttributes="Bold"
-                            Padding="16,0"
-                            HeightRequest="42"
-                            CornerRadius="12"
-                            Clicked="OnBildirimlereGitClicked" />
+                            HeightRequest="30"
+                            Padding="10,0"
+                            CornerRadius="8"
+                            Clicked="OnYenileClicked" />
+                </Grid>
+
+                <VerticalStackLayout x:Name="StackPersoneller" Spacing="12" />
+
+                <Border x:Name="KartBos"
+                        BackgroundColor="#191C22"
+                        Stroke="#2A2F3A"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 16"
+                        Padding="20"
+                        IsVisible="False">
+                    <Label x:Name="LblBosMetin"
+                           Text="Henüz kayıtlı personel yok. Yukarıdan isim girip '+ Kod Üret' butonuna basın."
+                           TextColor="#8A94A6"
+                           FontSize="13"
+                           HorizontalTextAlignment="Center" />
+                </Border>
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- 3. KİŞİYE ÖZEL YETKİ DÜZENLEME MODALI -->
+        <Grid x:Name="ModalYetki"
+              BackgroundColor="#CC000000"
+              IsVisible="False"
+              Padding="16">
+            <Border BackgroundColor="#191C22"
+                    Stroke="#343B48"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 20"
+                    MaximumWidthRequest="540"
+                    MaximumHeightRequest="680"
+                    VerticalOptions="Center"
+                    HorizontalOptions="Fill"
+                    Padding="18">
+                <Grid RowDefinitions="Auto, *, Auto" RowSpacing="12">
+                    <VerticalStackLayout Grid.Row="0" Spacing="6">
+                        <Label x:Name="LblModalBaslik"
+                               Text="Personel Yetkileri"
+                               TextColor="#90CAF9"
+                               FontSize="17"
+                               FontAttributes="Bold" />
+                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10">
+                            <Border Grid.Column="0" BackgroundColor="#222731" Stroke="#2E3542" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="10,0">
+                                <Entry x:Name="EntryDuzenleAd"
+                                       Placeholder="Personel Adı"
+                                       PlaceholderColor="#6B7485"
+                                       TextColor="#F5F7FA"
+                                       BackgroundColor="Transparent" />
+                            </Border>
+                            <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
+                                <Label Text="Aktif" TextColor="#9AA3B2" FontSize="12" VerticalOptions="Center" />
+                                <Switch x:Name="SwPersonelAktif" OnColor="#2E7D32" ThumbColor="White" />
+                            </HorizontalStackLayout>
+                        </Grid>
+                    </VerticalStackLayout>
+
+                    <ScrollView Grid.Row="1">
+                        <VerticalStackLayout x:Name="StackYetkiAnahtarlari" Spacing="8" Padding="0,4" />
+                    </ScrollView>
+
+                    <Grid Grid.Row="2" ColumnDefinitions="*, *" ColumnSpacing="10">
+                        <Button Grid.Column="0"
+                                Text="İptal"
+                                BackgroundColor="#222731"
+                                TextColor="#9AA3B2"
+                                FontSize="14"
+                                FontAttributes="Bold"
+                                HeightRequest="46"
+                                CornerRadius="12"
+                                Clicked="OnModalKapatClicked" />
+                        <Button x:Name="BtnYetkiKaydet"
+                                Grid.Column="1"
+                                Text="Yetkileri Kaydet"
+                                BackgroundColor="#2E7D32"
+                                TextColor="#FFFFFF"
+                                FontSize="14"
+                                FontAttributes="Bold"
+                                HeightRequest="46"
+                                CornerRadius="12"
+                                Clicked="OnModalKaydetClicked" />
+                    </Grid>
                 </Grid>
             </Border>
-
-        </VerticalStackLayout>
-    </ScrollView>
+        </Grid>
+    </Grid>
 </ContentPage>

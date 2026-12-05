@@ -19,7 +19,8 @@ public partial class KasaUrunYonetimPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (!await DatabaseService.Instance.PatronMuAsync())
+        var ayar = await DatabaseService.Instance.IsletmeAyarGetirAsync();
+        if (ayar == null || (!ayar.PatronMu && !(ayar.KasiyerMu && ayar.YetkiKasaUrunYonetim)))
         {
             await Shell.Current.GoToAsync("//MainPage");
             return;
